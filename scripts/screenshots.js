@@ -85,7 +85,9 @@ const top = (p) => p.evaluate(() => document.querySelectorAll('*').forEach((e) =
   await game(p, () => { const g = window.jeremy.game; g.give('mum'); g.use(); });
   await p.waitForTimeout(1200);
   await jpg(p, 'mum');
-  // and the photo on its own, for the end of the README
+  // and another of the photos on its own, for the end of the README: the fourth, Mum on the Edge
+  for (let i = 0; i < 3; i++) { await p.waitForTimeout(3000); await game(p, () => { const g = window.jeremy.game; g.give('mum'); g.use(); }); }
+  await p.waitForTimeout(1200);
   await p.screenshot({ path: root + 'docs/mum.jpg', type: 'jpeg', quality: 88, clip: { x: 372, y: 76, width: 536, height: 648 } });
   await ctx.close();
 }

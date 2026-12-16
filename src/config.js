@@ -121,6 +121,8 @@ export const BOMB = {
   pullHeat: 0.5, // hot enough to pull (of 1)
   wind: 350, // wind this strong is a wind swirl
   window: 0.35, // seconds after he leaves a swirl that a pull still counts
+  depth: 0.8, // he has to dive through this much of the swirl's height (where he is in it)
+  last: 0.1, // and level out (stop falling) in this last part of it, at the bottom
   pullTime: 1.1, // seconds he has, once he pulls, to get his nose pointing up
   swing: 9, // pulling out, how quickly his speed swings round to where his nose points
   pullDrag: 0.6, // and how much of it he loses
@@ -195,15 +197,15 @@ export const POWER = {
   heliRope: 220, // how fast the rope drops
   heliCarry: 110, // how far below it he hangs, carried
   heliCruise: 320, // how far over the highest top on the way it flies
-  ladderSpeed: 110, // how fast it extends (at its slowest)
+  ladderSpeed: 165, // how fast it extends (at its slowest)
   ladderFast: 3, // each ladder goes out between 1 and this many times as fast, at random
   ladderScore: [0.5, 3], // across it: a landing's points times this, from slowest to fastest
   // Stopping it: how far from just reaching the far side (units, minus is short) each zone
   // starts, and the chance a stop there fails. Past green it's too long, and red again.
-  ladderOrange: -70,
-  ladderYellow: -38,
-  ladderGreen: [-14, 10],
-  ladderOver: 36, // past green, how much further it goes before it snaps by itself
+  ladderOrange: -35,
+  ladderYellow: -19,
+  ladderGreen: [-7, 5],
+  ladderOver: 18, // past green, how much further it goes before it snaps by itself
   ladderFail: { red: 1, orange: 1 / 3, yellow: 1 / 6, green: 0, over: 1 },
   shaveLift: 1.7, // his bare skin as a kite: glide lift ×
   shaveTurn: 1.8, // and turning ×

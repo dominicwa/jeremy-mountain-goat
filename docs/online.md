@@ -30,7 +30,9 @@ adds a red Exit Game button to the title menu, which goes to that address, relat
 
 - **Pilots.** A name is free until someone reserves it with a **Pilot Code**. It's the same name
   and code as in every other game on that server (Biplanes 2026's included). The browser keeps a
-  session after signing in, so it's remembered next time.
+  session after signing in, so it's remembered next time. Signing in is moving to the Pilot
+  Arcade, so the game no longer asks for a name and code itself: it posts runs for a pilot whose
+  session it already has, and can sign them out from the Scoreboard.
 - **Runs.** A run ends when Jeremy runs out of lives. Its score is always kept in the browser
   (the best ten). When a pilot is signed in, it also goes to the server with the game's
   version and how far the run got (chapter and level). A server takes runs only from the version

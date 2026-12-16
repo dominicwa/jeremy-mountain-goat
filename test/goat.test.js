@@ -330,4 +330,17 @@ test('Bomb Pulls: dive through a swirl and pull up for the rocket; dive into the
   }
   assert.ok(seen.has('crater'), `no crater: ${[...seen]}`);
   assert.ok(g.dead && g.skeleton);
+  // pull up when he's only halfway down the swirl, or start the dive halfway down it: no rocket
+  const tryPull = (y0, pullAt) => {
+    const g = drop(G.x, y0), seen = new Set(); let pulled = false;
+    for (let i = 0; i < 120 * 6 && !seen.has('bombPull') && !seen.has('bombMiss') && !g.dead; i++) {
+      const ev = [];
+      if (g.bomb && g.bomb.heat > 0.6 && g.cy < pullAt) pulled = true;
+      stepGoat(g, { sx: pulled ? -1 : 0, sy: pulled ? 0 : -1, jump: false, jumpPressed: false }, T, GOAT, TICK, ev);
+      for (const e of ev) seen.add(e.type === 'bombMiss' ? 'miss:' + e.why : e.type);
+    }
+    return seen;
+  };
+  assert.ok(tryPull(G.y + G.h * 0.8 + 300, G.y + G.h * 0.4).has('miss:early'), 'pulled up too soon');
+  { const s = tryPull(G.y, G.y); assert.ok(s.has('miss:short'), 'too short a dive: ' + [...s]); }
 });

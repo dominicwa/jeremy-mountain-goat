@@ -270,7 +270,7 @@ function air(g, inp, T, C, dt, ev) {
     ay -= (ry / sp) * drag * sp * sp;
   }
   g.vx += ax * dt; g.vy += ay * dt;
-  if (g.bombs) bomb(g, tuck, wx, wy, dt, ev);
+  if (g.bombs) bomb(g, T, tuck, wx, wy, dt, ev);
   g.cx += g.vx * dt; g.cy += g.vy * dt;
   g.th = wrap(g.th + g.om * dt);
   if (g.air) {
@@ -489,8 +489,12 @@ export function knock(g, vx, vy, ev) {
 }
 
 // Bomb Pulls (g.bombs, the setting). g.bomb: { phase: 'dive' | 'pull' | 'fire', heat 0 to 1, t,
-// out: seconds since he was last in a wind swirl, swirl: whether the pull began in one }.
-function bomb(g, tuck, wx, wy, dt, ev) {
+// out: seconds since he was last in a wind swirl, swirl: whether the pull began in one,
+// gust and top: the swirl he dived into and where he was when he first dived in it,
+// level: whether he levelled out deep enough (null till he does) }.
+// A pull counts only if he dives through BOMB.depth of the swirl's height and levels out in
+// its last BOMB.last, at the bottom; the rocket fires once his nose is up.
+function bomb(g, T, tuck, wx, wy, dt, ev) {
   const nx = Math.cos(g.th), ny = Math.sin(g.th);
   const down = tuck >= BOMB.tuck && ny < -Math.cos(BOMB.cone * DEG);
   let B = g.bomb;
@@ -504,11 +508,15 @@ function bomb(g, tuck, wx, wy, dt, ev) {
   const sp = Math.hypot(g.vx, g.vy);
   if (B.phase === 'dive') {
     if (down) {
+      if (B.gust == null) {
+        const i = T.gusts.findIndex(G => swirlSpan(G, g.cx) > 0 && Math.abs(g.cy - G.y) < swirlSpan(G, g.cx));
+        if (i >= 0) { B.gust = i; B.top = g.cy; }
+      }
       g.vx += nx * BOMB.accel * dt; g.vy += ny * BOMB.accel * dt;
       B.heat = Math.min(1, sp / BOMB.hot);
     } else if (B.heat >= BOMB.pullHeat) {
       // out of it, hot: the pull (it only fires if it began in a swirl, or just out of one)
-      B.phase = 'pull'; B.t = 0; B.swirl = B.out <= BOMB.window;
+      B.phase = 'pull'; B.t = 0; B.swirl = B.gust != null && B.out <= BOMB.window; B.level = null;
       ev.push({ type: 'bombPullStart', x: g.cx, y: g.cy, swirl: B.swirl });
     } else if ((B.heat -= dt * 1.5) <= 0) g.bomb = null;
   } else if (B.phase === 'pull') {
@@ -520,7 +528,15 @@ function bomb(g, tuck, wx, wy, dt, ev) {
       const dx = g.vx / (sp || 1) + (nx - g.vx / (sp || 1)) * k, dy = g.vy / (sp || 1) + (ny - g.vy / (sp || 1)) * k, d = Math.hypot(dx, dy) || 1;
       g.vx = (dx / d) * v; g.vy = (dy / d) * v;
     }
-    if (B.swirl && ny > Math.cos(BOMB.up * DEG)) {
+    if (B.swirl && B.level == null && g.vy >= 0) {
+      // levelled out: deep enough in the swirl, after a long enough dive?
+      const G = T.gusts[B.gust], half = swirlSpan(G, g.cx), bottom = G.y - half;
+      const why = half <= 0 || g.cy < bottom ? 'late' : g.cy > bottom + BOMB.last * 2 * half ? 'early' : B.top - g.cy < BOMB.depth * 2 * half ? 'short' : '';
+      B.level = !why;
+      if (why) ev.push({ type: 'bombMiss', why, x: g.cx, y: g.cy });
+    }
+    if (B.swirl && B.level === false) { B.phase = 'cool'; B.t = 0; }
+    else if (B.swirl && B.level && ny > Math.cos(BOMB.up * DEG)) {
       // nose up: the sparks catch, and he's a rocket
       const v = Math.max(BOMB.boost, sp);
       g.vx = nx * v; g.vy = ny * v; g.om = 0;
@@ -533,6 +549,12 @@ function bomb(g, tuck, wx, wy, dt, ev) {
     g.vx = nx * v; g.vy = ny * v;
     if (B.t > BOMB.burn) { B.phase = 'cool'; B.t = 0; B.heat = 0.6; ev.push({ type: 'bombBurnt', x: g.cx, y: g.cy }); }
   } else if ((B.heat -= dt * 0.8) <= 0) g.bomb = null; // cooling off
+}
+
+/** Half a wind swirl's height at x (0 outside it): it's an ellipse. */
+function swirlSpan(G, x) {
+  const q = 1 - ((x - G.x) * (x - G.x)) / (G.r * G.r);
+  return q > 0 ? G.h * Math.sqrt(q) : 0;
 }
 
 function die(g, ev, why) {

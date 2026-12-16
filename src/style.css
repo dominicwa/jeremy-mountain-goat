@@ -47,6 +47,15 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #7fb0d8; fon
 .card .toggle { color: #5b6772; font-weight: 600; }
 .buttons button.rare { background: #e3c8f7; }
 .buttons button.rare.focus { background: #c993f0; }
+/* game over: a photo of how he ended up beside the final score, and the buttons in a neat block */
+.card .final { display: flex; align-items: center; justify-content: center; gap: 22px; margin: 4px 0; }
+.card .final > div { min-width: 0; }
+.card .final .sub { margin: 4px 0; }
+.card .final-photo { flex: none; display: block; width: 220px; aspect-ratio: 4 / 3; border: 6px solid #fff; border-bottom-width: 18px; border-radius: 3px; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3); transform: rotate(-2deg); object-fit: cover; }
+.card .final-label { margin: 0; font-weight: 800; font-size: 13px; letter-spacing: 2px; text-transform: uppercase; color: #5b6772; }
+.card.over > .buttons { display: grid; grid-template-columns: 1fr 1fr; width: min(100%, 420px); margin-left: auto; margin-right: auto; box-sizing: border-box; }
+.card.over > .buttons button.big { grid-column: 1 / -1; }
+@media (max-height: 520px) { .card .final-photo { width: 130px; border-width: 4px; border-bottom-width: 10px; } .card .final { gap: 14px; } .card.over p.score { font-size: 30px; } }
 .card p.score { font-size: 40px; font-weight: 900; margin: 4px 0; }
 
 /* the Chapters map */
@@ -138,6 +147,12 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #7fb0d8; fon
 .card.controls .card-body .sub { margin-bottom: 0; }
 .card.controls .buttons:not(.list) { flex-direction: row; margin-top: 10px; }
 .card.title .buttons.list { margin-bottom: 0; }
+/* the title never scrolls: its buttons sit closer, so Scoreboard and Exit Game fit under the logo */
+.card.title { padding-top: 22px; padding-bottom: 22px; }
+.card.title .card-body { overflow: hidden; }
+.card.title .buttons { gap: 8px; }
+.card.title .buttons button { padding-top: 8px; padding-bottom: 8px; }
+.card.title .buttons button.big { padding-top: 12px; padding-bottom: 12px; }
 .card.title .buttons.list + .buttons { margin-top: 10px; }
 .card.controls .buttons:not(.list) button { flex: 1; }
 @media (max-height: 520px) {
@@ -145,6 +160,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #7fb0d8; fon
   .card .tagline { font-size: 17px; margin: 0; }
   .card.title .buttons, .card.controls .buttons { gap: 6px; margin-top: 8px; }
   .card.title .buttons button, .card.controls .buttons button { padding: 7px 18px; }
+  .card.title .buttons button, .card.title .buttons button.big { padding-top: 5px; padding-bottom: 5px; }
   .card.title, .card.controls { padding: 14px 22px; }
   .card.title h2, .card.controls h2 { font-size: 22px; margin-bottom: 4px; }
   .card.controls .card-body .sub { font-size: 14px; }

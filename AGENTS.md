@@ -47,7 +47,8 @@ Plans and priorities live in [PLAN.md](PLAN.md).
 | `src/net/scoreboard.js` | Runs' scores: kept in the browser, and on a Pilot Server's scoreboard when one serves the game (signing in with pilot name and code) |
 | `src/version.js` | `VERSION`, the same as package.json's (a test checks) |
 | `icons/` | The app icon (`icon.svg`, inlined by the build as the favicon) |
-| `scripts/` | Dev server, build, the release zip (`zip.js`), the Pilot Server package (`package.js`, `ziplib.js`), smoke test, screenshots, the gallery and the README's logo (`logo.js`) |
+| `scripts/` | Dev server, build, the release zip (`zip.js`), the Pilot Server package (`package.js`, `ziplib.js`), smoke test, screenshots, the gallery, the arcade art (`art.js`) and the README's logo (`logo.js`) |
+| `art/` | Pictures of each chapter for a Pilot Server's arcade page background (`npm run art` draws them with the game's renderer; the package carries them in `gallery/`) |
 | `docs/` | `online.md` (the game's side of the Pilot Server), `screenshots/` for the README, `gallery/v<version>/` (ten staged shots of each release), `logo.svg` and `mum.jpg` |
 | `test/` | `node:test` tests of the mountains and of Jeremy's physics |
 
@@ -111,6 +112,7 @@ npm run screenshots  # refresh docs/screenshots/ and docs/logo.svg (needs playwr
 npm run gallery      # 10 staged shots of this release in docs/gallery/v<version>/ (needs playwright)
 npm run zip     # dist/jeremy-mountain-goat-v<version>.zip, the release download
 npm run package # dist/jeremy-mountain-goat-<version>.pilot.zip, for a Pilot Server (a one-player package)
+npm run art     # redraw art/, the arcade page backgrounds the package carries (needs playwright)
 ```
 
 Playwright isn't a dependency: use a global install (`NODE_PATH=$(npm root -g) npm run smoke`).

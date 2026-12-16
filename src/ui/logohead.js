@@ -234,6 +234,10 @@ export function animateLogo(wrap, { clock = () => null, mum = false } = {}) {
   // SVG's own box so it never makes the card any bigger
   const X0 = 0, Y0 = 0, W = 320, H = 190;
   let raf = 0, sung = -1, lastPos = null;
+  // he doesn't sing every time round: the first time, then every 3 to 10 times (at random)
+  const singing = new Set([0]);
+  let lastSing = 0;
+  const sings = (k) => { while (lastSing < k) singing.add(lastSing += 3 + Math.floor(Math.random() * 8)); return singing.has(k); };
   const frame = () => {
     if (!wrap.isConnected) { cancelAnimationFrame(raf); return; }
     raf = requestAnimationFrame(frame);
@@ -246,7 +250,8 @@ export function animateLogo(wrap, { clock = () => null, mum = false } = {}) {
     if (p == null) p = START - 1;
     const k = Math.floor((p - START) / LOOP), u = p - START - k * LOOP;
     // the end of a song that started before the logo showed: only once he's sung this time round
-    const live = k >= 0 && u < SPAN && (u < 30 || sung >= k || window.jeremy?.logoAt != null);
+    const forced = window.jeremy?.logoAt != null;
+    const live = k >= 0 && u < SPAN && (forced || (sings(k) && (u < 30 || sung >= k)));
     if (live && u < 30) sung = Math.max(sung, k);
     const on = live || mum;
     head.style.visibility = on ? 'hidden' : '';

@@ -12,7 +12,8 @@
 ## v0.4.5: the singing logo and the ending
 
 - [x] The title logo's Jeremy turns to the player and sings the title song's bleat, in time with
-      its notes; then a smile, a slow blink, a bow, and back to profile. A little different every time
+      its notes; then a smile, a slow blink, a bow, and back to profile. A little different every time,
+      and only now and then (the first time, then every 3 to 10 times round), with the music playing
 - [x] The ending, after Everest: the last climb into the mist, a glimpse of someone, his eyes,
       his Mum, love rays, the photo from his pocket, a hug, the pull-out over their new home and
       the mountains, The End, and a cow. Its own song, building to a climax and fading away
@@ -23,6 +24,8 @@
 - [x] Level Complete cards: Jeremys for lives, even buttons, Back to Jeremy's Journey
 - [x] Jeremy's Journey: Back to Main Menu, and Antarctica's pin no longer cut off; a clearer head
       for lives, horns and ears standing out
+- [x] Settings: Save Data, to reset any of the three journeys; Music Volume steps by 10% with left and right
+- [x] Music starts with the first click, tap or key on the title menu
 
 ## v0.4.4: tadpoles and Mum
 

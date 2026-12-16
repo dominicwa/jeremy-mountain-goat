@@ -327,8 +327,30 @@ export function start(container) {
       [`Sound: ${on(!settings.muted)}`, flip('muted', 2)],
       ...musicItems((i) => showSettings(back, 3 + i)),
       ['Change Controls', () => showControls(() => showSettings(back, 5))],
+      ['Save Data', () => showSaveData(() => showSettings(back, 6))],
       ['Back', back],
     ], { cls: 'title', foot: 1, focus });
+  }
+  /** Save Data: the three journeys, any of which can be wiped (press twice). The one being
+   *  played can't be, while it's being played (Settings from Pause). */
+  function showSaveData(back, armed = -1, focus = 0) {
+    const playing = mode !== 'title' && inSlot ? slots.at : -1;
+    const items = slots.list.map((s, i) => {
+      const where = s ? `${CHAPTERS[Math.min(CHAPTER_COUNT, Math.floor((s.unlocked - 1) / LEVEL_COUNT) + 1) - 1].name} · Level ${(s.unlocked - 1) % LEVEL_COUNT + 1}` : 'Empty';
+      const pts = s && s.run ? ` · ${s.run.score.toLocaleString()} Points` : '';
+      const note = armed === i ? 'Press Again to Reset' : i === playing ? `${where} · Playing Now` : where + pts;
+      const label = [h('b', {}, `Journey ${i + 1}`), h('span', { class: 'slot-where' }, note)];
+      const fn = !s || i === playing ? null : armed === i ? () => { resetSlot(i); showSaveData(back, -1, i); } : () => showSaveData(back, i, i);
+      return [label, fn, 'slot' + (armed === i ? ' armed' : '')];
+    });
+    items.push(['Back', back]);
+    menu.show([h('h2', {}, 'Save Data'), h('p', { class: 'sub' }, 'Reset a journey to wipe its progress, points and best times. This can\'t be undone.')],
+      items, { cls: 'title', focus: Math.max(0, items.slice(0, 3).filter((it) => it[1]).findIndex((it) => it === items[focus])) });
+  }
+  function resetSlot(i) {
+    slots.list[i] = null;
+    if (i === slots.at) { inSlot = false; save = blankSave(); run = newRun(); }
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify({ at: slots.at, slots: slots.list })); } catch { /* no storage */ }
   }
   /** Change Controls: each keyboard control and its key; choose one, then press its new key. */
   function showControls(back, wait = null, note = '') {

@@ -121,7 +121,7 @@ One time in five, one of them is a rare:
 | Pause | P or Esc | Start | ⏸ Button (Top Right) |
 | Restart Level | R | Back | |
 
-Every key can be changed in Settings (Change Controls). Menus work with the arrow keys, Enter and Esc, or any gamepad (d-pad, A, and B for Back). The touch controls show up once the screen is touched.
+Every key can be changed in Settings (Change Controls), and Save Data there resets any of the three saved journeys. Menus work with the arrow keys, Enter and Esc, or any gamepad (d-pad, A, and B for Back). The touch controls show up once the screen is touched.
 
 ![](docs/screenshots/phone.jpg)
 

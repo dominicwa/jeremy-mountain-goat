@@ -220,7 +220,7 @@ export function start(container) {
       ['How to Play', showHelp],
       ['Settings', () => showSettings(showTitle)],
       // served by a Pilot Server whose port shows it: back to the Pilot Arcade
-      ...(exitTo != null ? [['Exit Game', () => { location.href = exitTo || '/'; }, 'exit']] : []),
+      ...(exitTo != null ? [['Exit Game', () => { location.href = new URL(exitTo || '/', location.href).href; }, 'exit']] : []),
     ], { cls: 'title', focus: any ? 1 : 0 });
   }
   /** A new journey, in the first empty slot; with none empty, pick one to start over in. */

@@ -23,8 +23,8 @@ Without it, the gore is off and nobody is asked.
 
 Likewise `<meta name="pilot-bomb-pulls" content="on">` (a port's **Bomb Pulls** setting) starts the
 game with Bomb Pulls on, and `<meta name="pilot-exit" content="…">` (its **Exit Game** setting)
-adds a red Exit Game button to the title menu, which goes to that address: the Pilot Arcade
-(`/` when it's empty).
+adds a red Exit Game button to the title menu, which goes to that address, relative to the page: the Pilot Arcade
+(the server writes `../../`, from `play/<id>/`; `/` when it's empty).
 
 ## Pilots and runs
 

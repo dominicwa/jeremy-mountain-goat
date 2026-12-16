@@ -357,13 +357,15 @@ export function start(container) {
   }
   // Music on or off, and its volume, for Settings
   function musicItems(again) {
+    const setVol = (v) => {
+      v = Math.round(Math.min(1, Math.max(0, v)) * 10) / 10;
+      if (v === settings.musicVol) return;
+      settings.musicVol = v; music.setVolume(v); storeSettings(); again(1);
+    };
     return [
       [`Music: ${settings.music ? 'On' : 'Off'}`, () => { settings.music = !settings.music; music.setOn(settings.music); storeSettings(); again(0); }],
-      [`Music Volume: ${Math.round(settings.musicVol * 100)}%`, () => {
-        const steps = [0.1, 0.2, 0.4, 0.6, 0.8, 1];
-        settings.musicVol = steps[(steps.findIndex((v) => v >= settings.musicVol - 0.01) + 1) % steps.length];
-        music.setVolume(settings.musicVol); storeSettings(); again(1);
-      }],
+      // left and right step it by 10%; choosing it steps up, round from 100% to 0%
+      [`Music Volume: ${Math.round(settings.musicVol * 100)}%`, () => setVol(settings.musicVol >= 0.995 ? 0 : settings.musicVol + 0.1), 'adjust', (d) => setVol(settings.musicVol + d * 0.1)],
     ];
   }
   function showPause() {

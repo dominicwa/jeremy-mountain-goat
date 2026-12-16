@@ -143,3 +143,4 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #7fb0d8; fon
   .card.title h2, .card.controls h2 { font-size: 22px; margin-bottom: 4px; }
   .card.controls .card-body .sub { font-size: 14px; }
 }
+button.adjust.focus::before { content: '\25C2  '; opacity: 0.6; } button.adjust.focus::after { content: '  \25B8'; opacity: 0.6; }

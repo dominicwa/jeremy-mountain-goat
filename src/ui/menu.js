@@ -15,10 +15,11 @@ export function h(tag, attrs = {}, ...kids) {
 export function createMenu(root) {
   const layer = h('div', { class: 'overlay hidden' });
   root.append(layer);
-  let buttons = [], focus = 0, open = false, onFocus = null, close = null, back = null;
+  let buttons = [], adjusts = [], focus = 0, open = false, onFocus = null, close = null, back = null;
   const ended = () => { if (close) { const c = close; close = null; c(); } };
 
-  /** items: [label, fn, cls]; a null fn shows a button that can't be chosen (a locked level). */
+  /** items: [label, fn, cls, adjust]; adjust(dir), if given, is what left and right do on
+   *  that button (dir -1 or 1) instead of moving between buttons. A null fn shows a button that can't be chosen (a locked level). */
   function show(content, items, opts = {}) {
     ended(); // opts.close: called when this menu gives way to another, or hides
     const all = items.map(([label, fn, cls], i) => h('button', {
@@ -26,6 +27,7 @@ export function createMenu(root) {
       onclick: () => fn && fn(), onmouseenter: () => fn && setFocus(buttons.indexOf(all[i])),
     }, label));
     buttons = all.filter((b, i) => items[i][1]);
+    adjusts = items.filter((it) => it[1]).map((it) => it[3] || null);
     // the title stays at the top and the buttons at the bottom; only what's between scrolls
     const kids = [content].flat().filter(Boolean);
     const head = kids[0] && /^H[12]$/.test(kids[0].tagName) ? kids.shift() : null;
@@ -46,7 +48,7 @@ export function createMenu(root) {
     if (opts.mount) opts.mount(all);
     setFocus(Math.max(0, opts.focus || 0));
   }
-  function hide() { layer.classList.add('hidden'); open = false; buttons = []; ended(); }
+  function hide() { layer.classList.add('hidden'); open = false; buttons = []; adjusts = []; ended(); }
   function setFocus(i) {
     if (!buttons.length) return;
     focus = (i + buttons.length) % buttons.length;
@@ -57,6 +59,8 @@ export function createMenu(root) {
   /** Gamepad and keyboard navigation, each frame. */
   function nav(inp) {
     if (!open || !buttons.length) return;
+    const adj = adjusts[focus];
+    if (adj && (inp.leftPressed || inp.rightPressed)) { adj(inp.leftPressed ? -1 : 1); return; }
     if (inp.upPressed || inp.leftPressed) setFocus(focus - 1);
     if (inp.downPressed || inp.rightPressed) setFocus(focus + 1);
     if (inp.okPressed) buttons[focus].click();

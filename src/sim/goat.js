@@ -86,7 +86,12 @@ export function stepGoat(g, inp, T, C, dt, ev) {
   g.time += dt;
   const want = g.state === 'air' || g.state === 'tumble' ? clamp(inp.sy, -1, 1) : 0;
   g.s += (want - g.s) * Math.min(1, dt * 9);
-  if (g.state === 'stand' || g.state === 'walk' || g.state === 'wobble') { ground(g, inp, T, C, dt, ev); trip(g, T, C, dt, ev); }
+  if (g.state === 'stand' || g.state === 'walk' || g.state === 'wobble') {
+    ground(g, inp, T, C, dt, ev); trip(g, T, C, dt, ev);
+    // on the last summit however he got there (landed, scrambled up, walked on): he's made it
+    const f = T.finish;
+    if (f && !g.finished && (g.state === 'stand' || g.state === 'walk' || g.state === 'wobble') && g.x >= f.x0 - 1 && Math.abs(g.y - f.y) < 40) { g.finished = true; ev.push({ type: 'finish' }); }
+  }
   else if (g.state === 'air') air(g, inp, T, C, dt, ev);
   else if (g.state === 'tumble') tumble(g, inp, T, C, dt, ev);
   else if (g.state === 'hang') hang(g, inp, T, C, dt, ev);
@@ -399,7 +404,7 @@ function land(g, T, C, nx, ny, vn, safe, at, ev) {
     info.on = true; info.clean = !info.wobble && !hard; info.edge = on.edge; info.p = p;
     ev.push(info);
     bodyFromGround(g);
-    if (p.kind === 'finish') ev.push({ type: 'finish' });
+    if (p.kind === 'finish' && !g.finished) { g.finished = true; ev.push({ type: 'finish' }); }
     return;
   }
   // near a ledge: scramble up to it

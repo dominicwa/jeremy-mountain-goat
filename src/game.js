@@ -1,7 +1,7 @@
 // The game: mounts into a container with start(container), returns { stop }. Runs the
 // simulation at a fixed 120 Hz, follows Jeremy with the camera, turns what happens into
 // sounds, dust, blood and words, and keeps the levels and menus.
-import { TICK, TERRAIN, GOAT, CAMERA, SCORE, UNITS_PER_M, LEVEL_COUNT, levelParams } from './config.js';
+import { TICK, TERRAIN, GOAT, CAMERA, SCORE, UNITS_PER_M, LEVEL_COUNT, levelParams, POWER } from './config.js';
 import { POWERUPS, offer } from './powerups.js';
 import { usePower, canUse, stopLadder } from './sim/powers.js';
 import { drawPowersBack, drawPowersFront } from './render/powers.js';
@@ -720,6 +720,7 @@ export function start(container) {
         break;
     }
   }
+  let poopReady = 0; // when the poopy pill can go again
   function dropPower(id) {
     const i = run.inv.indexOf(id);
     if (i >= 0) run.inv.splice(i, 1);
@@ -730,9 +731,12 @@ export function start(container) {
     const id = run.inv[sel];
     if (goat.state === 'ladder') { const ev = []; stopLadder(goat, ev); for (const e of ev) onEvent(e); return; }
     if (!id || goat.state === 'rocket') return;
+    // the poopy pill needs a moment between goes
+    if (id === 'poop' && clockT < poopReady) { fx.say('Not Yet…', goat.cx, goat.cy + 40, '#ffffffcc', 0.6); return; }
     const ev = [];
     if (usePower(goat, id, T, GOAT, ev)) {
       if (POWERUPS[id].keeps === 'once') dropPower(id);
+      if (id === 'poop') poopReady = clockT + POWER.poopCool;
       // Mum's photo: the next of the five comes out to fill the screen
       if (id === 'mum') { photo = { i: (save.mum || 0) % MUM_PHOTOS, t: 0 }; save.mum = (save.mum || 0) + 1; store(); audio.chime(); }
       for (const e of ev) onEvent(e);
@@ -980,7 +984,7 @@ export function start(container) {
       scene.minimap(ctx, W, H, goat, deaths, U);
       scene.hud(ctx, W, H, goat, {
         level, levels: LEVEL_COUNT, chapter: ch.name, time, score: run.score, streak, best: bestScore(), lives: run.lives, next: run.next,
-        u: U, inv: run.inv.map((id) => ({ icon: POWERUPS[id].icon, short: POWERUPS[id].short || POWERUPS[id].name })), sel, selName: run.inv[sel] ? POWERUPS[run.inv[sel]].name : '', useKey: inp.source === 'pad' ? 'X' : inp.source === 'touch' ? 'Use' : keyName(input.keys.use), cycleKey: inp.source === 'pad' ? 'RB' : inp.source === 'touch' ? '⇄' : keyName(input.keys.cycle),
+        u: U, inv: run.inv.map((id) => ({ icon: POWERUPS[id].icon, short: POWERUPS[id].short || POWERUPS[id].name, cool: id === 'poop' ? Math.max(0, poopReady - clockT) / POWER.poopCool : 0 })), sel, selName: run.inv[sel] ? POWERUPS[run.inv[sel]].name : '', useKey: inp.source === 'pad' ? 'X' : inp.source === 'touch' ? 'Use' : keyName(input.keys.use), cycleKey: inp.source === 'pad' ? 'RB' : inp.source === 'touch' ? '⇄' : keyName(input.keys.cycle),
         survey: mode === 'play' && inp.survey,
       });
     }

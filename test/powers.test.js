@@ -133,3 +133,14 @@ test("Mum's photo: the heart winds carry him up and on, with no falling through"
   assert.ok(g.cx > x0, 'carried on');
   assert.ok(!g.dead);
 });
+
+test('walking onto the last summit finishes the level, once', () => {
+  const T = level(1, 1);
+  const g = createGoat(T);
+  const f = T.finish;
+  // stood just short of the finish's edge, as if he'd scrambled up, then walking on
+  g.state = 'walk'; g.x = f.x0 + 2; g.y = f.y; g.home = f; g.walkTo = f.x0 + 120;
+  let n = 0;
+  for (let i = 0; i < 120 * 3; i++) { const ev = []; stepGoat(g, idle, T, GOAT, TICK, ev); n += ev.filter((e) => e.type === 'finish').length; }
+  assert.equal(n, 1);
+});

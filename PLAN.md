@@ -18,6 +18,8 @@
       the mountains, The End, and a cow. Its own song, building to a climax and fading away
 - [x] After the ending, Mum is behind him in the title logo
 - [x] A few spikes have broad tops, to walk along between jumps
+- [x] The poopy pill can go again two seconds later, until the end of the level
+- [x] Walking (or scrambling) onto the last summit finishes the level, not only landing on it
 - [x] Level Complete cards: Jeremys for lives, even buttons, Back to Jeremy's Journey
 - [x] Jeremy's Journey: Back to Main Menu, and Antarctica's pin no longer cut off; a clearer head
       for lives, horns and ears standing out

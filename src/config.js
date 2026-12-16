@@ -153,6 +153,7 @@ export const POWER = {
   chuteSink: 110, // how fast he drifts down under the parachute
   chuteDrift: 160, // how fast left and right steer it
   poopBoost: 430, // how much upwards a poop pushes him
+  poopCool: 2, // seconds before the poopy pill can be used again
   rocketSpeed: 480,
   rocketTurn: 2.6, // radians a second
   ladderLength: 300, // the furthest a ladder reaches

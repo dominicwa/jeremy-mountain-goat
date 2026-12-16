@@ -11,7 +11,7 @@
 export const POWERUPS = {
   life: { name: 'Extra Life', icon: '❤️', blurb: 'One more go. Best when you\'re running low.', use: 'now' },
   chute: { name: 'Parachute', short: 'Chute', icon: '🪂', blurb: 'When all hope is lost, float down safely and start again without losing a life.', use: 'held', when: 'air', keeps: 'once' },
-  poop: { name: 'Poopy Pill', short: 'Pill', icon: '💩', blurb: 'A violent poop that boosts him upwards. Just enough to reach a ledge at the last moment.', use: 'held', when: 'air', keeps: 'once' },
+  poop: { name: 'Poopy Pill', short: 'Pill', icon: '💩', blurb: 'A violent poop that boosts him upwards. Just enough to reach a ledge at the last moment. Again two seconds later, until the end of the level.', use: 'held', when: 'air', keeps: 'stage' },
   rocket: { name: 'Rainbow Rocket', short: 'Rocket', icon: '🚀', blurb: 'Ride it across the level, steering with left and right, a rainbow behind you. Lasts until the end of the level, unless you crash.', use: 'held', when: 'any', keeps: 'stage' },
   ladder: { name: 'Ladder', icon: '🪜', blurb: 'Stand on a ledge and put it out to the next one. Press again to stop it as it turns green: too short or too long, and it falls and is lost.', use: 'held', when: 'ledge', keeps: 'lost' },
   tadpoles: { name: 'Jar of Tadpoles', short: 'Tadpoles', icon: '🐸', blurb: 'He gulps them down: frog legs and a tongue to his knees. Jumps four times as strong, but half the balance, and he trips on that tongue. Until the end of the level.', use: 'held', when: 'ledge', keeps: 'once' },

@@ -321,6 +321,13 @@ export function createScene(T, theme = PLAIN) {
         ctx.font = `700 ${s * 0.62}px system-ui, sans-serif`;
         ctx.fillStyle = on ? '#23303b' : '#fff';
         ctx.fillText(it.short, x + bs / 2, yy + bs * 0.9);
+        // recharging: a shade that sweeps away as it comes back
+        if (it.cool > 0) {
+          ctx.save(); roundRect(ctx, x, yy, bs, bs, 10 * u); ctx.clip();
+          ctx.fillStyle = 'rgba(10,18,26,0.6)'; ctx.beginPath(); ctx.moveTo(x + bs / 2, yy + bs / 2);
+          ctx.arc(x + bs / 2, yy + bs / 2, bs, -Math.PI / 2, -Math.PI / 2 + it.cool * Math.PI * 2); ctx.closePath(); ctx.fill();
+          ctx.restore();
+        }
         x += bs + gap;
       });
       ctx.textAlign = 'right'; ctx.fillStyle = '#fff';

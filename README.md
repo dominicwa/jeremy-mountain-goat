@@ -87,7 +87,7 @@ Every 5,000 points, pick one of three.
 
 - **Extra Life**: one more go.
 - **Parachute**: float down safely. Onto a top, he stays there. Into a canyon, a rescue helicopter lifts him back to his ledge.
-- **Poopy Pill**: a violent poop that boosts him upwards, just enough to reach a ledge at the last moment.
+- **Poopy Pill**: a violent poop that boosts him upwards, just enough to reach a ledge at the last moment. Ready again two seconds later, until the end of the level.
 - **Rainbow Rocket**: ride it across the level, steering with left and right, a rainbow behind you.
 - **Ladder**: put it out to the next ledge, and press again to stop it as it turns green. Too short or too long, and it falls.
 - **Jar of Tadpoles**: he gulps them down and gets frog legs and a tongue to his knees. Jumps with four times the power, but half the balance, and he trips on that tongue.

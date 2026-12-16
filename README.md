@@ -5,13 +5,13 @@
 > [!NOTE]
 > This project is currently over 95% AI generated. Mind the drop.
 
-A one-player mountain goat leaping game that runs in a web browser. You are Jeremy: a big, muscular body in a thick white coat, a small head, a thick white beard and black horns. Leap from spike top to spike top, glide the canyons on the wind, and try very hard not to break every bone in your body.
+You are Jeremy. A mountain goat. You leap across mountains, glide over canyon winds and try very hard not to break every bone in your body. You're on a journey to find your way back to Mum.
 
 ![](docs/gallery/v0.4.5/01-alps-leap.jpg)
 
 There are eight chapters, each a mountain range somewhere in the world, and eight levels in each, every one harder than the last.
 
-![](docs/gallery/v0.4.5/04-sahara-pyramids.jpg)
+![](docs/screenshots/bajo-swing.jpg)
 
 ## Reviews
 

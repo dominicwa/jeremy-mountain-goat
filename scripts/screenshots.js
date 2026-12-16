@@ -73,7 +73,7 @@ const top = (p) => p.evaluate(() => document.querySelectorAll('*').forEach((e) =
 
   await game(p, () => window.jeremy.game.play(2, 4));
   await p.waitForTimeout(1500);
-  await game(p, () => { const g = window.jeremy.game; g.run.score = 5000; g.show('choice'); });
+  await game(p, () => { const g = window.jeremy.game; g.run.score = 10000; g.show('choice'); });
   await p.waitForTimeout(600);
   await jpg(p, 'power-ups');
   await ctx.close();

@@ -44,7 +44,7 @@ Plans and priorities live in [PLAN.md](PLAN.md).
 | `src/render/world.js` | A chapter's look around the rock: its landmark in the distance (on a layer of its own), trees, props, animals, the rock's details (grass, flowers, stones, cracks, drips, icicles, worms; `grassAt` for grazing), the birds and the weather |
 | `src/render/critters.js` | The animals, and the eagle (ported from Biplanes 2026) and condor |
 | `src/ui/` | Menus (`menu.js`: a fixed title and buttons with the middle scrolling; Esc or B picks Back), Jeremy's Journey's world map (`map.js`), the Tuning panel (`tuning.js`: the ` key, or `?dev`), the title logo (`logo.js`, an SVG) and its head come alive (`logohead.js`: a canvas over the logo's head that turns and sings with the title song's bleat, `music.position('intro')`; Mum behind him while a saved journey has seen the ending, `won` in its slot) |
-| `src/net/scoreboard.js` | Runs' scores: kept in the browser, and on a Pilot Server's scoreboard when one serves the game (signing in with pilot name and code) |
+| `src/net/scoreboard.js` | Runs' scores: kept in the browser, and on a Pilot Server's scoreboard when one serves the game (for the player the Pilot Arcade logged in: `findPlayer`, from the page's `pilot-player` and `pilot-token` tags; anyone else is a guest) |
 | `src/version.js` | `VERSION`, the same as package.json's (a test checks) |
 | `icons/` | The app icon (`icon.svg`, inlined by the build as the favicon) |
 | `scripts/` | Dev server, build, the release zip (`zip.js`), the Pilot Server package (`package.js`, `ziplib.js`), smoke test, screenshots, the gallery, the arcade art (`art.js`) and the README's logo (`logo.js`) |
@@ -87,7 +87,7 @@ Plans and priorities live in [PLAN.md](PLAN.md).
 - `README.md` is partly written by hand by the owner. Change only what's needed to keep it
   accurate, keep its voice, and point out README changes in the PR so they get reviewed.
 - Online: the Pilot Server serves the package (`npm run package`) and puts
-  `<meta name="pilot-server">` in the page; the game then posts runs for a signed-in pilot (signing in is moving to the Pilot Arcade; the game no longer asks). Its
+  `<meta name="pilot-server">` in the page; players log in on its Pilot Arcade, which puts `pilot-player` and `pilot-token` in the page of a game launched from it, and the game posts runs with that token (a guest's stay in the browser). Its
   side lives in the pilot-server repo (`internal/biplanes/solo.go`). Keep the simulation plain
   and deterministic so split-screen and online play can come later.
 - Progress is saved in three slots (`{ at, slots }` under one key), each with one index

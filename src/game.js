@@ -268,10 +268,9 @@ export function start(container) {
     const names = { week: 'This Week', month: 'This Month', all: 'All Time' };
     const board = h('div', { class: 'board-wrap' }, h('p', { class: 'sub' }, 'Loading…'));
     const items = Object.entries(names).map(([k, l]) => [l, () => showScoreboard(back, k), k === period ? 'on' : false]);
-    if (p) items.push([`Sign Out (${p.name})`, () => { scoreboard.logout(); showScoreboard(back, period); }]);
     items.push(['Back', back]);
     menu.show([h('h2', {}, `Scoreboard · ${names[period]}`), board,
-      p ? h('p', { class: 'sub' }, `Signed in as ${p.name}. Your runs go on this board.`) : null],
+      h('p', { class: 'sub' }, p ? `Playing as ${p.name}. Your runs go on this board.` : 'Playing as a guest. Log in on the Pilot Arcade to put your runs on this board.')],
     items, { focus: Object.keys(names).indexOf(period) });
     scoreboard.board(period).then((b) => {
       if (!b.top) { board.replaceChildren(h('p', { class: 'sub' }, 'The scoreboard is unavailable just now.')); return; }
@@ -538,11 +537,12 @@ export function start(container) {
     if (won) return;
     const pic = finalPhoto();
     mode = 'over';
-    const online = h('p', { class: 'sub' }, scoreboard.online && final > 0 ? 'Putting it on the scoreboard…' : '');
+    const online = h('p', { class: 'sub' }, scoreboard.online && final > 0 ? (scoreboard.pilot ? 'Putting it on the scoreboard…' : 'Log in on the Pilot Arcade to put your runs on the scoreboard.') : '');
     const say = (r) => {
       if (r.ok) online.textContent = `On the scoreboard${r.rank ? `: number ${r.rank} this week` : ''}.`;
       else if (r.error === 'version') online.textContent = 'This server runs another version of the game, so it can\'t take this score.';
       else if (r.error === 'soon') online.textContent = 'Too soon after your last run for the scoreboard.';
+      else if (r.error === 'login') online.textContent = 'Log in on the Pilot Arcade to put your runs on the scoreboard.';
       else if (r.error && r.error !== 'offline' && r.error !== 'none') online.textContent = "Couldn't put it on the scoreboard.";
       else online.textContent = '';
     };

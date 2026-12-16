@@ -1,7 +1,7 @@
 # Online Scoreboards
 
 Jeremy is a one-player game, so there are no online matches. What's online is the scoreboard:
-pilots sign in with a reserved name and their runs go on a board shared with everyone else
+players logged in on the server's Pilot Arcade have their runs go on a board shared with everyone else
 playing. That runs on the **Pilot Server**, a separate project: one Go program that runs games
 given to it as packages (it also runs [Biplanes 2026](https://github.com/dominicwa/biplanes-2026)'s
 online matches). This page is the game's side: what a run sends, the package, and pointing a
@@ -28,13 +28,15 @@ adds a red Exit Game button to the title menu, which goes to that address, relat
 
 ## Pilots and runs
 
-- **Pilots.** A name is free until someone reserves it with a **Pilot Code**. It's the same name
-  and code as in every other game on that server (Biplanes 2026's included). The browser keeps a
-  session after signing in, so it's remembered next time. Signing in is moving to the Pilot
-  Arcade, so the game no longer asks for a name and code itself: it posts runs for a pilot whose
-  session it already has, and can sign them out from the Scoreboard.
+- **Players.** Players log in, and register, on the server's **Pilot Arcade**, never in the game:
+  the same account as in every other game on that server (Biplanes 2026's included). When they
+  launch the game from the arcade, its page carries who they are: `<meta name="pilot-player">`
+  (their name) and `<meta name="pilot-token">` (their session's token), which the game sends
+  with each run (`findPlayer` in `src/net/scoreboard.js`). Anyone else is a **guest**: they play
+  as usual and their runs are kept in the browser, and the Scoreboard and game over say to log
+  in on the arcade to go on the board. A player who logs out on the arcade is a guest here too.
 - **Runs.** A run ends when Jeremy runs out of lives. Its score is always kept in the browser
-  (the best ten). When a pilot is signed in, it also goes to the server with the game's
+  (the best ten). When a player is logged in, it also goes to the server with the game's
   version and how far the run got (chapter and level). A server takes runs only from the version
   of the game it serves; a run from another version is kept in the browser and the player is told why it didn't go on the board.
 - **Scoreboards.** **This Week**, **This Month** and **All Time**, each ranked by a pilot's best
@@ -43,9 +45,7 @@ adds a red Exit Game button to the title menu, which goes to that address, relat
 All of this is in `src/net/scoreboard.js`. It's plain HTTP (JSON), with nothing to keep open:
 
 ```
-POST api/login      { name, code }                      → { state: new | ok | wrong | locked | short | noname, token }
-POST api/resume     { token }                           → { name, best } or { state: out }
-POST api/logout     { token }
+POST api/resume     { token }                           → { name, best } or { state: out } (once, when the game opens)
 POST api/run        { token, version, score, detail }   → { ok, best, rank } or { error }
 GET  api/scoreboard?period=week|month|all&me=<name>
 GET  api/status     (every minute while the game is open, so the server can count who's playing)

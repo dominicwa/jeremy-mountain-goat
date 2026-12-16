@@ -124,7 +124,7 @@ export const SCORE = {
   saved: 150, // tapping himself back from the brink, or hauling himself up
   timeBonus: 25, // each second under par
   par: 10, // seconds of par for each top on the way
-  powerEvery: 5000, // a power-up to choose each time the score passes another of these
+  powerEvery: 10000, // a power-up to choose each time the score passes another of these
   rareChance: 0.2, // the chance one of the three on offer is a rare
   lives: 3, // lives at the start of a run
   livesMax: 9,
@@ -152,10 +152,20 @@ export const ANIMALS = {
 export const POWER = {
   chuteSink: 110, // how fast he drifts down under the parachute
   chuteDrift: 160, // how fast left and right steer it
-  poopBoost: 430, // how much upwards a poop pushes him
-  poopCool: 2, // seconds before the poopy pill can be used again
+  poopBoost: 645, // how much upwards a poop pushes him
+  poopCool: 1, // seconds before the poopy pill can be used again
+  poopLoop: 1500, // points for a full somersault after a poop: a Poopy Loopy
   rocketSpeed: 480,
   rocketTurn: 2.6, // radians a second
+  rocketScore: 120, // rainbow points for each second of flight
+  rocketSwoop: 3, // looped right over, he falls off and it swoops round this much faster
+  rocketDash: 1.8, // then it shoots off this much faster: land back on it in time for ×2
+  rocketCatch: 42, // how near it he has to come down to land back on it
+  rocketCatchTime: 2.2, // seconds it waits for him, shooting off
+  rocketAway: 1.6, // missed: it speeds off at this much faster, at a random angle
+  rocketAwayAngle: 1.05, // up to this far above or below level (radians: 60°)
+  rocketFizzle: 0.6, // caught: it fizzles out, slowing to this, and comes down on the next ledge
+  rocketPowder: 260, // a rocket bursting this near him turns his coat to a rainbow
   ladderLength: 300, // the furthest a ladder reaches
   // the rescue helicopter
   heliSpeed: 650,
@@ -164,7 +174,9 @@ export const POWER = {
   heliRope: 220, // how fast the rope drops
   heliCarry: 110, // how far below it he hangs, carried
   heliCruise: 320, // how far over the highest top on the way it flies
-  ladderSpeed: 110, // how fast it extends
+  ladderSpeed: 110, // how fast it extends (at its slowest)
+  ladderFast: 3, // each ladder goes out between 1 and this many times as fast, at random
+  ladderScore: [0.5, 3], // across it: a landing's points times this, from slowest to fastest
   // Stopping it: how far from just reaching the far side (units, minus is short) each zone
   // starts, and the chance a stop there fails. Past green it's too long, and red again.
   ladderOrange: -70,

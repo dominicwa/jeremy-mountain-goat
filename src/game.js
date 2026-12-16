@@ -26,6 +26,7 @@ import { LOGO } from './ui/logo.js';
 import { animateLogo } from './ui/logohead.js';
 import { createFinale } from './render/finale.js';
 import { createOpening } from './render/opening.js';
+import { iconURL } from './render/icons.js';
 import { drawHead } from './render/art.js';
 import { createMap } from './ui/map.js';
 import { uiScale } from './ui/scale.js';
@@ -480,7 +481,7 @@ export function start(container) {
     finale = createFinale();
   }
   /** The song for what's on screen. */
-  function songNow() { return mode === 'title' ? 'intro' : mode === 'finale' ? 'finale' : mode === 'opening' ? opening.song : ch.id; }
+  function songNow() { return mode === 'title' ? 'intro' : mode === 'finale' ? 'finale' : mode === 'opening' ? opening.song : goat && goat.rainbow ? 'disco' : ch.id; }
   /** The opening: a picnic, a butterfly, the river, and the cows. Then `then`. */
   function startOpening(then) {
     menu.hide();
@@ -502,7 +503,9 @@ export function start(container) {
   function showChoice(then = () => toPlay()) {
     choices = Math.max(0, choices - 1);
     mode = 'choose';
-    const ids = offer(Math.random, SCORE.rareChance, run.lives);
+    const have = [...run.inv, ...pendingNow];
+    if (!finished && goat) { if (goat.shaved) have.push('shaver'); if (goat.hat) have.push('bajo'); }
+    const ids = offer(Math.random, SCORE.rareChance, run.lives, 2, have);
     audio.chime();
     const take = (id) => () => {
       const P = POWERUPS[id];
@@ -516,14 +519,16 @@ export function start(container) {
       audio.fanfare();
       if (choices) showChoice(then); else then();
     };
-    menu.show([
-      h('h2', {}, `${run.score.toLocaleString()} Points! Pick a Power-Up`),
-      h('div', { class: 'powers' }, ids.map((id) => h('div', { class: 'power' + (POWERUPS[id].rare ? ' rare' : '') },
-        h('div', { class: 'icon' }, POWERUPS[id].icon),
-        POWERUPS[id].rare ? h('div', { class: 'tag' }, 'Rare') : null,
+    // nothing left to offer (he holds them all): on he goes
+    if (!ids.length) { then(); return; }
+    // each card is the button: pick one
+    menu.show([h('h2', {}, `${run.score.toLocaleString()} Points! Pick a Power-Up`)],
+      ids.map((id) => [[
+        h('img', { class: 'icon', src: iconURL(id), alt: '' }),
+        POWERUPS[id].rare ? h('span', { class: 'tag' }, 'Rare') : null,
         h('b', {}, POWERUPS[id].name),
-        h('p', {}, POWERUPS[id].blurb)))),
-    ], ids.map((id) => [POWERUPS[id].name, take(id), POWERUPS[id].rare ? 'rare' : null]), { grid: true, cls: 'choice' });
+        h('span', { class: 'blurb' }, POWERUPS[id].blurb),
+      ], take(id), 'power' + (POWERUPS[id].rare ? ' rare' : '')]), { grid: true, cls: 'choice' });
   }
   /** Out of lives (or at the top of the world): the run's over. */
   function gameOver(won = false) {
@@ -729,12 +734,30 @@ export function start(container) {
         break;
       case 'rocket': audio.rocket(true); fx.say('Rainbow Rocket!', e.x, e.y + 40, '#ffb3f0', 1); break;
       case 'rocketLand': audio.rocket(false); audio.hoof(0.6, false); break;
-      case 'rocketOff': audio.rocket(false); break;
-      case 'rocketCrash':
-        audio.rocket(false); audio.crunch(500); shake(0.6);
-        fx.spark(e.x, e.y, 30, '#ffd23f'); fx.spark(e.x, e.y, 20, '#ff5fa2');
-        fx.say('Rocket Wrecked!', e.x, e.y + 30, '#ffb3a8', 0.9);
+      case 'rocketOff': audio.rocket(false); dropPower('rocket'); fx.say('Off You Go!', e.x, e.y + 40, '#ffb3f0', 0.8); break;
+      case 'rocketLoop': audio.rocket(false); audio.bleat('uhoh'); dropPower('rocket'); fx.say('Upside Down!', e.x, e.y + 40, '#ffb3f0', 1); fx.say('Land Back on It!', e.x, e.y - 10, '#fff3b0', 0.8); break;
+      case 'rocketCatch': audio.rocket(true); audio.chime(); audio.bleat('yay'); fx.say('Caught It! ×2', e.x, e.y + 50, '#ffe27a', 1.2); shake(0.3); break;
+      case 'rocketSpent': audio.rocket(false); dropPower('rocket'); fx.puff(e.x, e.y, 8, '#e0d8ff', 60, 6); break;
+      case 'rocketAway': fx.say('Whoosh!', e.x, e.y + 30, '#ffb3f0', 0.8); break;
+      case 'rocketGone': break;
+      case 'rocketScore': {
+        addPoints(e.pts);
+        banner = { text: e.mult > 1 ? 'Super Rainbow' : 'Rainbow', pts: e.pts, mult: 1, rainbow: true, t: clockT };
+        fx.say(`+${e.pts}`, e.x, e.y + 30, '#fff3b0', 1);
+        audio.fanfare();
+        break;
+      }
+      case 'rocketBurst':
+        // an enormous cloud of coloured powder
+        audio.rocket(false); audio.powder(); shake(0.6); input.rumble(0.7, 300);
         dropPower('rocket');
+        { const RB = ['#ff4d4d', '#ff9f1c', '#ffe14d', '#5fdd6b', '#4db8ff', '#9b6bff', '#ff7ad9']; fx.powder(e.x, e.y, RB); for (const c of RB) fx.spark(e.x, e.y, 16, c); }
+        break;
+      case 'rainbow': audio.chime(); fx.say('Rainbow Coat!', e.x, e.y + 60, '#ffe27a', 1.3); fx.say('Disco Time!', e.x, e.y + 20, '#ff9ad5', 1); break;
+      case 'poopLoop':
+        addPoints(POWER.poopLoop);
+        banner = { text: 'Poopy Loopy!', pts: POWER.poopLoop, mult: 1, col: '#c98a4b', t: clockT };
+        audio.poopJingle(); fx.say('Poopy Loopy!', e.x, e.y + 50, '#c98a4b', 1.2);
         break;
       case 'drink': audio.splash(120); fx.say('Glug Glug Glug…', e.x, e.y + 60, '#bff08f', 1.2); break;
       case 'frog': audio.bleat('hop'); audio.splash(200); fx.say('Ribbit!', e.x, e.y + 60, '#7ddc6b', 1.2); shake(0.3); break;
@@ -747,7 +770,18 @@ export function start(container) {
       case 'rescued': audio.hoof(0.5, false); audio.chime(); fx.say('Rescued!', e.x, e.y + 30, '#bff08f', 1); break;
       case 'rung': audio.clank(0.3); break;
       case 'ladderReach': audio.clank(1); fx.say('It Reaches!', e.x, e.y + 40, '#bff08f', 0.9); break;
-      case 'ladderOff': visited.add(e.p); break;
+      case 'ladderOff': {
+        // across a new ledge on it: half a landing's points at its slowest, three times at its fastest
+        if (e.p && !visited.has(e.p)) {
+          const k = (e.fast - 1) / Math.max(0.01, POWER.ladderFast - 1);
+          const pts = Math.round((SCORE.landing + SCORE.clean) * (POWER.ladderScore[0] + (POWER.ladderScore[1] - POWER.ladderScore[0]) * k));
+          addPoints(pts);
+          fx.say(k > 0.66 ? 'Speedy Ladder!' : 'Over the Ladder', e.x, e.y + 40, '#bff08f', 0.9);
+          fx.say(`+${pts}`, e.x, e.y, '#fff3b0', 0.85);
+        }
+        visited.add(e.p);
+        break;
+      }
       case 'ladderFall':
         audio.bleat('uhoh');
         if (e.broke) { audio.crunch(500); fx.bits(e.x, e.y, 14, '#8a5a2b', 160, 3); }
@@ -779,7 +813,17 @@ export function start(container) {
         break;
     }
   }
-  let poopReady = 0; // when the poopy pill can go again
+  let poopReady = 0, poopWas = true; // when the poopy pill can go again (and was it ready)
+  // the bonus on the HUD: the rocket's flight as it goes, or one just won ({ text, pts, t })
+  let banner = null;
+  function bannerNow() {
+    const R = goat.ride || (goat.rk && goat.rk.ride);
+    if (R) return { text: 'Rainbow', pts: Math.round(R.t * POWER.rocketScore) * R.mult, mult: R.mult, rainbow: true };
+    if (!banner) return null;
+    const age = clockT - banner.t;
+    if (age > 2.5) { banner = null; return null; }
+    return { ...banner, pop: Math.max(0, 1 - age * 4), alpha: Math.min(1, (2.5 - age) * 2) };
+  }
   function dropPower(id) {
     const i = run.inv.indexOf(id);
     if (i >= 0) run.inv.splice(i, 1);
@@ -956,6 +1000,10 @@ export function start(container) {
       if (mode === 'play') progress(dt);
     }
     clockT += dt;
+    // the poopy pill's back: a blip
+    const pillReady = clockT >= poopReady;
+    if (pillReady && !poopWas && run.inv.includes('poop') && mode === 'play') { audio.blip(); fx.say('Pill Ready!', goat.cx, goat.cy + 50, '#e0b07a', 0.6); }
+    poopWas = pillReady;
     trauma = Math.max(0, trauma - dt * 1.4);
     camera(dt, mode === 'play' && inp.survey);
     sounds();
@@ -1036,6 +1084,13 @@ export function start(container) {
     drawPowersBack(ctx, sx, sy, z, goat, clockT, frameDt);
     body.draw(ctx, sx, sy, z, goat);
     drawPowersFront(ctx, sx, sy, z, goat, clockT);
+    // the poopy pill coming back: a ring by him filling up
+    if (run.inv.includes('poop') && poopReady > clockT && !goat.dead) {
+      const k = 1 - (poopReady - clockT) / POWER.poopCool, X = sx(goat.cx + goat.facing * -34), Y = sy(goat.cy + 34), r = Math.max(7, 11 * z);
+      ctx.fillStyle = 'rgba(16,28,40,0.55)'; ctx.beginPath(); ctx.arc(X, Y, r + 2, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#c98a4b'; ctx.beginPath(); ctx.moveTo(X, Y); ctx.arc(X, Y, r, -Math.PI / 2, -Math.PI / 2 + k * Math.PI * 2); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(X, Y, r + 2, 0, Math.PI * 2); ctx.stroke();
+    }
     if (mode === 'play') scene.brink(ctx, sx, sy, z, goat, clockT, GOAT, inp.source === 'pad' ? 'A' : inp.source === 'touch' ? 'JUMP' : keyName(input.keys.jump).toUpperCase());
     world.front(ctx, sx, sy, z, view, goat.time);
     fx.draw(ctx, sx, sy, z);
@@ -1045,7 +1100,7 @@ export function start(container) {
       scene.minimap(ctx, W, H, goat, deaths, U);
       scene.hud(ctx, W, H, goat, {
         level, levels: LEVEL_COUNT, chapter: ch.name, time, score: run.score, streak, best: bestScore(), lives: run.lives, next: run.next,
-        u: U, inv: run.inv.map((id) => ({ icon: POWERUPS[id].icon, short: POWERUPS[id].short || POWERUPS[id].name, cool: id === 'poop' ? Math.max(0, poopReady - clockT) / POWER.poopCool : 0 })), sel, selName: run.inv[sel] ? POWERUPS[run.inv[sel]].name : '', useKey: inp.source === 'pad' ? 'X' : inp.source === 'touch' ? 'Use' : keyName(input.keys.use), cycleKey: inp.source === 'pad' ? 'RB' : inp.source === 'touch' ? '⇄' : keyName(input.keys.cycle),
+        u: U, t: clockT, banner: bannerNow(), inv: run.inv.map((id) => ({ id, short: POWERUPS[id].short || POWERUPS[id].name, cool: id === 'poop' ? Math.max(0, poopReady - clockT) / POWER.poopCool : 0, left: id === 'poop' ? Math.max(0, poopReady - clockT) : 0 })), sel, selName: run.inv[sel] ? POWERUPS[run.inv[sel]].name : '', useKey: inp.source === 'pad' ? 'X' : inp.source === 'touch' ? 'Use' : keyName(input.keys.use), cycleKey: inp.source === 'pad' ? 'RB' : inp.source === 'touch' ? '⇄' : keyName(input.keys.cycle),
         survey: mode === 'play' && inp.survey,
       });
     }

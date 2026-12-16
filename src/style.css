@@ -42,12 +42,6 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #7fb0d8; fon
 .card .score { font-size: 28px; font-weight: 800; margin: 6px 0; }
 .card .key { display: inline-block; min-width: 1.4em; padding: 1px 6px; border-radius: 5px; background: #23303b; color: #fff; font-size: 0.85em; font-weight: 700; }
 .card .toggle { color: #5b6772; font-weight: 600; }
-.card .powers { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 10px 0 0; }
-.card .power { background: #fff; border: 2px solid #dfe6ec; border-radius: 12px; padding: 10px; text-align: center; position: relative; }
-.card .power.rare { border-color: #b46ee8; background: linear-gradient(#fbf4ff, #fff); }
-.card .power .icon { font-size: 40px; line-height: 1.2; }
-.card .power .tag { position: absolute; top: 6px; right: 8px; font-size: 11px; font-weight: 800; color: #8a3fc4; text-transform: uppercase; letter-spacing: 1px; }
-.card .power p { font-size: 14px; color: #5b6772; margin: 4px 0 0; }
 .buttons button.rare { background: #e3c8f7; }
 .buttons button.rare.focus { background: #c993f0; }
 .card p.score { font-size: 40px; font-weight: 900; margin: 4px 0; }
@@ -85,6 +79,15 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #7fb0d8; fon
 .card .msg { min-height: 1.4em; }
 .card.choice .buttons.grid { grid-template-columns: repeat(3, 1fr); }
 .card.choice .buttons.grid button:last-child { grid-column: auto; justify-self: stretch; min-width: 0; }
+/* the power-ups to pick from: each card is its button */
+.buttons button.power { display: flex; flex-direction: column; align-items: center; gap: 4px; position: relative; background: #fff; border: 3px solid #dfe6ec; border-radius: 14px; padding: 12px 10px 14px; font-weight: 400; text-align: center; transition: transform 0.12s, border-color 0.12s, box-shadow 0.12s; }
+.buttons button.power .icon { width: 64px; height: 64px; }
+.buttons button.power b { font-weight: 800; font-size: 1.05em; }
+.buttons button.power .blurb { font-size: 14px; color: #5b6772; line-height: 1.35; }
+.buttons button.power .tag { position: absolute; top: 6px; right: 8px; font-size: 11px; font-weight: 800; color: #8a3fc4; text-transform: uppercase; letter-spacing: 1px; }
+.buttons button.power.rare { border-color: #b46ee8; background: linear-gradient(#fbf4ff, #fff); }
+.buttons button.power:hover, .buttons button.power.focus { background: #fff7d9; border-color: #e8b528; outline: 3px solid #23303b; transform: translateY(-3px); box-shadow: 0 6px 16px rgba(0, 0, 0, 0.18); }
+.buttons button.power.rare.focus, .buttons button.power.rare:hover { background: #f3e3ff; border-color: #b46ee8; }
 
 /* the title menu and the save slots: one column of buttons, all the same width */
 .card.title .buttons, .card.controls .buttons { flex-direction: column; flex-wrap: nowrap; align-items: stretch; width: min(320px, 100%); margin: 16px auto 0; }

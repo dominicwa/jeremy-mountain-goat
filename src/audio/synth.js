@@ -301,6 +301,32 @@ export function createAudio() {
       [784, 1047, 1319].forEach((f, i) => tone(t + i * 0.09, 0.5, 'triangle', f, f, 0.12));
     },
 
+    /** Ta-da-daaa! in poops: a Poopy Loopy. */
+    poopJingle() {
+      if (!ctx) return;
+      const t = now();
+      [[0, 196, 0.12], [0.15, 196, 0.12], [0.3, 262, 0.7]].forEach(([at, f, dur]) => {
+        const o = ctx.createOscillator(), g = ctx.createGain(), lp = ctx.createBiquadFilter();
+        o.type = 'sawtooth'; lp.type = 'lowpass'; lp.frequency.value = 700; lp.Q.value = 4;
+        o.frequency.setValueAtTime(f, t + at);
+        // the wet flutter of it
+        for (let i = 1; i < dur / 0.035; i++) o.frequency.setValueAtTime(f * (0.9 + Math.random() * 0.2), t + at + i * 0.035);
+        env(g, t + at, 0.01, 0.4, dur);
+        o.connect(lp).connect(g).connect(master); o.start(t + at); o.stop(t + at + dur + 0.05);
+        noise(t + at, dur * 0.8, 'lowpass', 380, 1, 0.18, 0.01);
+      });
+      [523, 659, 784].forEach((f, i) => tone(t + 0.3 + i * 0.05, 0.8, 'triangle', f, f, 0.09));
+    },
+    /** A burst of rainbow powder: a soft whump and a fizz. */
+    powder() {
+      if (!ctx) return;
+      const t = now();
+      noise(t, 0.9, 'lowpass', 900, 0.8, 0.5, 0.005, 120);
+      noise(t + 0.05, 1.2, 'bandpass', 5000, 1.5, 0.12, 0.05, 1800);
+      tone(t, 0.5, 'sine', 120, 45, 0.4);
+    },
+    /** Ready again: a little blip. */
+    blip() { if (ctx) { const t = now(); tone(t, 0.08, 'square', 880, 880, 0.06); tone(t + 0.08, 0.12, 'square', 1320, 1320, 0.06); } },
     fanfare() {
       if (!ctx) return;
       const t = now();

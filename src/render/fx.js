@@ -200,6 +200,13 @@ export function createFx(T, opts = {}) {
     puff, bits, blood, stain, pool, organ, say, step, draw, drawStains, drawWords, gore,
     clear() { parts.length = 0; words.length = 0; },
     spray(x, y, n, speed) { for (let i = 0; i < n; i++) { const a = rand(0.2, Math.PI - 0.2); add({ kind: 'spray', x: x + rand(-8, 8), y, vx: Math.cos(a) * speed * rand(0.2, 1), vy: Math.sin(a) * speed * rand(0.4, 1.2), life: rand(0.5, 1.2), t: 0, size: rand(1.5, 3), color: Math.random() < 0.5 ? '#d8ecfa' : '#9fd0f0' }); } },
+    /** A huge cloud of powder in every colour, drifting and slowly settling. */
+    powder(x, y, colors) {
+      for (let i = 0; i < 220; i++) {
+        const a = rand(0, TAU), v = rand(40, 520) * Math.sqrt(Math.random());
+        add({ kind: 'puff', x: x + rand(-10, 10), y: y + rand(-10, 10), vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.8 + 60, life: rand(1.6, 3.6), t: 0, size: rand(10, 30), color: colors[i % colors.length] });
+      }
+    },
     poop(x, y, vx, vy) { for (let i = 0; i < 26; i++) add({ kind: 'poop', x: x + rand(-4, 4), y: y + rand(-4, 4), vx: vx * rand(0.5, 1.3) + rand(-90, 90), vy: vy * rand(0.5, 1.3) + rand(-90, 90), life: rand(1.5, 3), t: 0, size: rand(1.5, 4), color: ['#5a3a1c', '#6e4824', '#7d5530'][i % 3] }); puff(x, y, 6, '#8a6a3a', 90, 6); },
     milk(x, y, vx, vy) { for (let i = 0; i < 5; i++) add({ kind: 'milk', x, y, vx: vx * rand(0.85, 1.15) + rand(-12, 12), vy: vy * rand(0.85, 1.15) + rand(-12, 12), life: 2, t: 0, size: rand(1.8, 3), color: '#fbfdff' }); },
     note(x, y) { add({ kind: 'note', x, y, vx: rand(-40, 40), vy: 30, life: rand(1.5, 2.5), t: 0, size: 1, color: ['#ffe27a', '#ff9ad5', '#9fd8ff', '#bff08f'][Math.floor(rand(0, 4))], glyph: Math.random() < 0.5 ? '♪' : '♫' }); },

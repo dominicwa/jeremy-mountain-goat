@@ -81,15 +81,15 @@ There are many ways to die. Here are the essentials.
 
 #### Power-Ups
 
-Every 5,000 points, pick one of three.
+Every 10,000 points, pick one of three (never one he's holding already).
 
 ![](docs/screenshots/power-ups.jpg)
 
 - **Extra Life**: one more go.
 - **Parachute**: float down safely. Onto a top, he stays there. Into a canyon, a rescue helicopter lifts him back to his ledge.
-- **Poopy Pill**: a violent poop that boosts him upwards, just enough to reach a ledge at the last moment. Ready again two seconds later, until the end of the level.
-- **Rainbow Rocket**: ride it across the level, steering with left and right, a rainbow behind you.
-- **Ladder**: put it out to the next ledge, and press again to stop it as it turns green. Too short or too long, and it falls.
+- **Poopy Pill**: a violent poop that boosts him upwards, just enough to reach a ledge at the last moment. Ready again a second later, until the end of the level, and a little more of it ends up stuck in his wool each time. Somersault on one for a Poopy Loopy.
+- **Rainbow Rocket**: ride it across the level, steering with left and right, a rainbow behind you. The longer the flight, the bigger the Rainbow score. Jump to hop off; loop it, fall off upside down and land back on it for a Super Rainbow ×2. Crash it and he survives, covered in rainbow powder: a rainbow coat, a swagger and disco until the end of the level.
+- **Ladder**: put it out to the next ledge, and press again to stop it as it turns green. Too short or too long, and it falls. Some go out up to three times faster: harder to stop, but walking over scores from half a landing to three times one.
 - **Jar of Tadpoles**: he gulps them down and gets frog legs and a tongue to his knees. Jumps with four times the power, but half the balance, and he trips on that tongue.
 
 One time in five, one of them is a rare:

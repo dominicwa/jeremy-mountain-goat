@@ -17,6 +17,10 @@ export function drawPowersBack(ctx, sx, sy, z, g, t, dt) {
   if (g.state === 'rocket') {
     const c = Math.cos(g.rocketA), s = Math.sin(g.rocketA);
     trail.push({ x: g.cx - c * 34 - s * -20, y: g.cy - s * 34 + c * -20, a: g.rocketA, t: 0 });
+  } else if (g.rk) {
+    // the rocket flying on its own
+    const c = Math.cos(g.rk.a), s = Math.sin(g.rk.a);
+    trail.push({ x: g.rk.x - c * 34, y: g.rk.y - s * 34, a: g.rk.a, t: 0 });
   }
   if (trail.length > 1) {
     ctx.lineCap = 'round';
@@ -41,6 +45,7 @@ export function drawPowersBack(ctx, sx, sy, z, g, t, dt) {
     }
   }
   if (g.state === 'rocket') rocket(ctx, sx(g.cx), sy(g.cy), z, g.rocketA, t);
+  if (g.rk) rocket(ctx, sx(g.rk.x), sy(g.rk.y), z, g.rk.a, t, 0);
   if (g.state === 'chute') chute(ctx, sx, sy, z, g, t);
   if (g.ladder) ladder(ctx, sx, sy, z, g.ladder);
 }
@@ -70,10 +75,10 @@ export function drawPowersFront(ctx, sx, sy, z, g, t) {
   }
 }
 
-function rocket(ctx, X, Y, z, a, t) {
+function rocket(ctx, X, Y, z, a, t, under = 20) {
   ctx.save();
   ctx.translate(X, Y); ctx.rotate(-a); ctx.scale(z, z);
-  ctx.translate(0, 20); // under him
+  ctx.translate(0, under); // under him
   // flames
   for (let i = 0; i < 3; i++) {
     const L = 16 + Math.random() * 14 - i * 4;

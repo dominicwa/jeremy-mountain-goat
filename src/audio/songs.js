@@ -104,6 +104,20 @@ export const SONGS = {
     ],
   },
 
+  // Rainbow Disco: his coat a rainbow, for the rest of the level. Four on the floor in A minor,
+  // an octave bass, offbeat hats, chord stabs and a little string riff.
+  disco: {
+    bpm: 120, root: 57, scale: MINOR, gain: 0.55, reverb: 0.25, echo: { beats: 0.5, feedback: 0.25, mix: 0.12 }, fadeIn: 0.3,
+    tracks: [
+      { inst: 'drum', oct: -1, vol: 0.4, pat: '1...1...1...1...'.repeat(8) },
+      { inst: 'tick', vol: 0.12, pat: '..x...x...x...x.'.repeat(8) },
+      { inst: 'snare', vol: 0.14, pat: '....o.......o...'.repeat(8) },
+      { inst: 'bass', oct: -1, vol: 0.36, pat: [1, 1, 6, 6, 4, 4, 5, 5].map((d) => (dg(d) + '.' + dg(d + 7) + '.').repeat(4)).join('') },
+      { inst: 'pluck', oct: 0, vol: 0.18, chord: [0, 2, 4], pat: [1, 1, 6, 6, 4, 4, 5, 5].map((d) => ('..' + dg(d) + '...' + dg(d) + '.').repeat(2)).join('') },
+      { inst: 'brass', oct: 1, vol: 0.12, pat: fit('5_5_8___7_5_4___' + r(16) + '3_3_6___5_4_3___' + r(16) + '5_5_8___a_8_7___' + r(16) + '8_7_5___4_3_2___' + r(16), 128) },
+    ],
+  },
+
   // The Ending: Jeremy's last climb through the mist (a lonely flute over dark chords), the
   // build as the mist clears, the climax as he finds his Mum (brass, a crash, two bleats), and a
   // long, calm fade as the camera pulls out over their new home. 27 bars, played once.

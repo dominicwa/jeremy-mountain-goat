@@ -1,5 +1,6 @@
 // The world around the rock: sky, distant ranges, clouds, trees, the wind swirls, the level's
 // sign and the summit flag; the aim arrow; and the heads-up display.
+import { drawIcon } from './icons.js';
 import { noise1 } from '../sim/rng.js';
 import { UNITS_PER_M } from '../config.js';
 import { drawHead } from './art.js';
@@ -304,6 +305,25 @@ export function createScene(T, theme = PLAIN) {
     ctx.font = `600 ${s * 0.8}px system-ui, sans-serif`;
     if (info.next) text(`Power-Up at ${info.next.toLocaleString()}`, W - m, m + s * 2.6);
     if (info.streak > 1) { ctx.font = `700 ${s * 0.9}px system-ui, sans-serif`; ctx.fillStyle = '#bff08f'; text(`Clean ×${info.streak}`, W - m, m + s * 3.8); ctx.fillStyle = '#fff'; }
+    // a bonus going up or just won, top middle, throbbing: the rainbow rocket's flight (in
+    // rainbow letters) or a Poopy Loopy
+    if (info.banner) {
+      const B = info.banner, pulse = 1 + 0.08 * Math.sin((info.t || 0) * 12) + (B.pop || 0) * 0.25;
+      const U = info.u || 1, by = 18 * U + Math.min(50 * U, H * 0.09) + s * 1.7; // under the course map
+      ctx.save(); ctx.translate(W / 2, by); ctx.scale(pulse, pulse);
+      ctx.textAlign = 'center'; ctx.globalAlpha = B.alpha ?? 1;
+      ctx.font = `900 ${s * 1.5}px system-ui, sans-serif`;
+      const line = `${B.text} ${B.pts.toLocaleString()}${B.mult > 1 ? ` ×${B.mult}` : ''}`;
+      ctx.lineWidth = s * 0.3; ctx.strokeStyle = 'rgba(20,16,30,0.75)'; ctx.strokeText(line, 0, 0);
+      if (B.rainbow) {
+        const w = ctx.measureText(line).width, gr = ctx.createLinearGradient(-w / 2, 0, w / 2, 0);
+        const RB = ['#ff4d4d', '#ff9f1c', '#ffe14d', '#5fdd6b', '#4db8ff', '#9b6bff'];
+        RB.forEach((c, i) => gr.addColorStop(((i / 5) + (info.t || 0) * 0.4) % 1, c));
+        ctx.fillStyle = gr;
+      } else ctx.fillStyle = B.col || '#c98a4b';
+      ctx.fillText(line, 0, 0);
+      ctx.restore();
+    }
     // the power-ups held, bottom right: each with its name, the one picked ringed and lifted,
     // and the keys to use it and to switch
     if (info.inv && info.inv.length) {
@@ -316,8 +336,7 @@ export function createScene(T, theme = PLAIN) {
         roundRect(ctx, x, yy, bs, bs, 10 * u); ctx.fill();
         if (on) { ctx.lineWidth = 3 * u; ctx.strokeStyle = '#fff'; ctx.stroke(); ctx.strokeStyle = 'rgba(16,28,40,0.6)'; ctx.lineWidth = 4 * u; }
         ctx.textAlign = 'center'; ctx.fillStyle = '#fff';
-        ctx.font = `${bs * 0.55}px system-ui, sans-serif`;
-        ctx.fillText(it.icon, x + bs / 2, yy + bs * 0.62);
+        drawIcon(ctx, it.id, x + bs / 2, yy + bs * 0.42, bs * 0.62, info.t || 0);
         ctx.font = `700 ${s * 0.62}px system-ui, sans-serif`;
         ctx.fillStyle = on ? '#23303b' : '#fff';
         ctx.fillText(it.short, x + bs / 2, yy + bs * 0.9);
@@ -327,6 +346,9 @@ export function createScene(T, theme = PLAIN) {
           ctx.fillStyle = 'rgba(10,18,26,0.6)'; ctx.beginPath(); ctx.moveTo(x + bs / 2, yy + bs / 2);
           ctx.arc(x + bs / 2, yy + bs / 2, bs, -Math.PI / 2, -Math.PI / 2 + it.cool * Math.PI * 2); ctx.closePath(); ctx.fill();
           ctx.restore();
+          // and how long until it's back
+          ctx.font = `800 ${s * 1.1}px system-ui, sans-serif`; ctx.fillStyle = '#fff';
+          ctx.fillText(it.left.toFixed(1), x + bs / 2, yy + bs * 0.55);
         }
         x += bs + gap;
       });

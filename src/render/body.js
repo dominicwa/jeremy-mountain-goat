@@ -41,6 +41,9 @@ function ik(hx, hy, fx, fy, bend) {
   return [hx + Math.cos(ang) * UPPER, hy + Math.sin(ang) * UPPER, fx, fy];
 }
 
+// where poop sticks in his wool, along from his hip and up from his back: [along, up, size]
+const POOP_SPOTS = [[-9, -2, 2.6], [-6, -6, 2.2], [-11, 3, 2], [-4, -1, 1.8], [-8, -8, 2.4], [-12, -4, 1.7], [-3, -7, 2], [-10, 6, 1.6], [-6, 2, 2.3], [-1, -4, 1.6]];
+
 export function createBody(T, fx) {
   const pts = {};
   const sticks = [];
@@ -85,6 +88,14 @@ export function createBody(T, fx) {
       // up on his hind legs: his head stays level while his body points up
       P.neck = [18, 2]; P.head = [22, -3]; P.muzzle = [27, -9 + Math.sin(g.time * 8) * 1]; P.tail = [-22, 2 + 3 * Math.sin(g.time * 6)];
     }
+    // the rainbow coat: he swaggers when he walks, head bobbing, hips rolling, tail wagging
+    const swag = ground && g.rainbow && g.state === 'walk' ? 1 : 0;
+    if (swag) {
+      const b = Math.sin(g.phase * TAU * 2), r = Math.sin(g.phase * TAU);
+      P.head = [P.head[0] + 2 * r, P.head[1] + 3 + 2.5 * b]; P.muzzle = [P.muzzle[0] + 2 * r, P.muzzle[1] + 4 + 2.5 * b];
+      P.neck[1] += 2; P.hip[1] += 2.2 * r; P.shoulder[1] -= 1.6 * r;
+      P.tail = [-22, 9 + 4 * Math.sin(g.time * 14)];
+    }
     if (ground && g.state === 'wobble') { const w = Math.sin(g.time * 19); P.head = [23 + 2 * w, 13 + 2 * w]; P.tail = [-22, 9 + 3 * w]; }
     // the legs
     const hd = ground ? Math.hypot(g.cx - g.x, g.cy - g.y) : 23;
@@ -105,7 +116,7 @@ export function createBody(T, fx) {
         const stride = speed > 3 ? Math.min(13, 3 + speed * 0.12) : 0;
         const p = (g.phase + L.off) % 1, duty = 0.65;
         if (p < duty) { hx = base + stride * (0.5 - p / duty); hy = -hd; }
-        else { const u = (p - duty) / (1 - duty); hx = base + stride * (u - 0.5); hy = -hd + Math.min(7, 2 + speed * 0.06) * Math.sin(Math.PI * u); }
+        else { const u = (p - duty) / (1 - duty); hx = base + stride * (u - 0.5); hy = -hd + Math.min(7, 2 + speed * 0.06) * (1 + 0.9 * swag) * Math.sin(Math.PI * u); }
         if (g.state === 'wobble' && L.front === (g.edgeDir === g.facing)) {
           const a = g.time * (L.far ? 17 : 21);
           hx = base + (L.front ? 6 : -6) + Math.cos(a) * 5; hy = -hd + 7 + Math.sin(a) * 5;
@@ -433,7 +444,7 @@ export function createBody(T, fx) {
         ctx.fillStyle = '#f3d36b'; for (const yy of [-4.5, 0, 4.5]) { ctx.beginPath(); ctx.arc(yy === 0 ? 7.5 : 6, yy, 0.9, 0, TAU); ctx.fill(); }
       } else { ctx.fillStyle = HORN; ctx.beginPath(); ctx.moveTo(-1.8, -1.9); ctx.lineTo(2.2, -2.3); ctx.lineTo(2.2, 2.3); ctx.lineTo(-1.8, 1.9); ctx.closePath(); ctx.fill(); }
       ctx.restore();
-      ctx.strokeStyle = frog ? (shade ? '#4a8a32' : '#7dcf58') : shade ? '#d9d1c1' : FUR;
+      ctx.strokeStyle = frog ? (shade ? '#4a8a32' : '#7dcf58') : rainbow ? `hsl(${((L.front ? 4 : 1) * 52 + t * 60) % 360},${shade ? 60 : 85}%,${shade ? 58 : 68}%)` : shade ? '#d9d1c1' : FUR;
       line(kTop.x, kTop.y, k.x, k.y, frog ? 9.5 : 7.5);
       if (loOn) line(k.x, k.y, mx, my, 5);
       if (!loOn) { ctx.fillStyle = '#b3131b'; ctx.beginPath(); ctx.arc(sx(k.x), sy(k.y), 2.4 * z, 0, TAU); ctx.fill(); }
@@ -443,6 +454,14 @@ export function createBody(T, fx) {
     const wob = (Math.floor(t * 6) % 3) * 0.05;
     const bare = g && g.shaved; // shaved: pink skin, thinner, and only his beard left
     const SKIN = bare ? '#f1b3a6' : FUR, fl = bare ? 0.03 : 0.14, thin = bare ? 0.82 : 1;
+    // the rainbow coat (the rocket's powder): bands along him from tail to nose, slowly shifting
+    const rainbow = g && g.rainbow && !bare;
+    const coat = (base) => {
+      if (!rainbow) return base;
+      const gr = ctx.createLinearGradient(sx(P.tail.x), sy(P.tail.y), sx(P.muzzle.x), sy(P.muzzle.y));
+      for (let i = 0; i <= 6; i++) gr.addColorStop(i / 6, `hsl(${(i * 52 + t * 60) % 360},85%,68%)`);
+      return gr;
+    };
     const neckOn = sticks.find((s) => s.kind === 'neck').on;
     const headOn = sticks.find((s) => s.a === P.neck && s.b === P.head).on;
     const tailOn = sticks.find((s) => s.kind === 'tail').on;
@@ -473,7 +492,7 @@ export function createBody(T, fx) {
     for (const L of LEGS) if (L.far) leg(L, 1);
     if (burst) gut(ctx, X, Y, z, 1);
     bodyPath();
-    ctx.fillStyle = SKIN; ctx.fill('nonzero');
+    ctx.fillStyle = coat(SKIN); ctx.fill('nonzero');
     // shade under his belly
     ctx.save(); bodyPath(); ctx.clip();
     ctx.fillStyle = bare ? 'rgba(200,110,100,0.35)' : 'rgba(160,148,128,0.35)';
@@ -498,6 +517,15 @@ export function createBody(T, fx) {
         ctx.beginPath(); ctx.ellipse(sx(cx), sy(cy), 1.2 * z, 5.5 * z, -spineA, -Math.PI / 2, Math.PI / 2); ctx.stroke();
       }
     }
+    // the poopy pill: a little more stuck in the wool round his bottom every time he uses it
+    const mess = g && !bare ? Math.min(POOP_SPOTS.length, g.poops || 0) : 0;
+    for (let i = 0; i < mess; i++) {
+      const [a, b, r] = POOP_SPOTS[i];
+      const px = sx(P.hip.x + (bx / bl) * a + ux * b), py = sy(P.hip.y + (by / bl) * a + uy * b);
+      ctx.fillStyle = i % 3 ? '#6b4423' : '#4f3017';
+      ctx.beginPath(); ctx.ellipse(px, py, r * z, r * 0.75 * z, i * 1.3, 0, TAU); ctx.fill();
+      ctx.fillStyle = 'rgba(255,230,190,0.35)'; ctx.beginPath(); ctx.arc(px - r * 0.3 * z, py - r * 0.3 * z, r * 0.3 * z, 0, TAU); ctx.fill();
+    }
     ctx.restore();
     for (const L of LEGS) if (!L.far) leg(L, 1);
 
@@ -512,7 +540,7 @@ export function createBody(T, fx) {
     const hc = g && g.heli, wash = hc && !dead ? Math.max(0, 1 - Math.abs(hc.x - g.cx) / 160) * Math.max(0, 1 - (hc.y - g.cy - 40) / 320) : 0;
     wx = wash * (Math.sin(t * 47) * 3 + Math.sin(t * 19) * 2); wy = wash * (Math.cos(t * 33) * 2 + 1.5);
     headPath(ctx); ctx.strokeStyle = OUTLINE; ctx.lineWidth = lw * 2 / z; ctx.stroke();
-    ctx.fillStyle = SKIN; ctx.fill();
+    ctx.fillStyle = rainbow ? `hsl(${(6 * 52 + t * 60) % 360},85%,68%)` : SKIN; ctx.fill();
     if (bare) { beardPath(ctx); ctx.fillStyle = FUR; ctx.fill(); }
     ctx.beginPath(); ctx.ellipse(-4.2, 1.5, 3, 1.3, 0.35, 0, TAU); ctx.fillStyle = bare ? '#e79e92' : '#e6dfd0'; ctx.fill();
     ctx.fillStyle = '#2b2622';

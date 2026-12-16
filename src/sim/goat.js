@@ -13,7 +13,7 @@
 // pushed onto `ev` as { type, … }; nothing here touches the screen or the speakers.
 import { WALL } from './terrain.js';
 import { birdAt } from './hazards.js';
-import { stepPower, stepHeli, cushion, trip, heartLift } from './powers.js';
+import { stepPower, stepHeli, stepRocket, cushion, trip, heartLift } from './powers.js';
 import { POWER } from '../config.js';
 
 const DEG = Math.PI / 180;
@@ -97,6 +97,12 @@ export function stepGoat(g, inp, T, C, dt, ev) {
   else if (g.state === 'hang') hang(g, inp, T, C, dt, ev);
   else if (g.state !== 'safe') stepPower(g, inp, T, C, dt, ev);
   stepHeli(g, dt);
+  stepRocket(g, T, C, dt, ev);
+  // a full somersault after a poop, still in the air: a Poopy Loopy
+  if (g.poopSpin != null) {
+    if (g.state !== 'air' || !g.air) g.poopSpin = null;
+    else if (Math.abs(g.air.spin - g.poopSpin) >= Math.PI * 2 * 0.97) { g.poopSpin = null; ev.push({ type: 'poopLoop', x: g.cx, y: g.cy }); }
+  }
   g.squash *= Math.exp(-dt * 9);
 }
 

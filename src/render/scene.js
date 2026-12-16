@@ -291,9 +291,9 @@ export function createScene(T, theme = PLAIN) {
     // lives: a little Jeremy for each
     if (info.lives != null) {
       const hs = s * 0.62, n = Math.min(info.lives, 9);
-      for (let i = 0; i < Math.max(1, n); i++) drawHead(ctx, m + hs + i * hs * 2.1, y + hs * 1.7, hs, { grey: n === 0 });
-      if (info.lives > 9) { ctx.font = `700 ${s * 0.9}px system-ui, sans-serif`; text(`×${info.lives}`, m + 9 * hs * 2.1 + 4 * u, y + hs * 2); }
-      y += hs * 3.3;
+      for (let i = 0; i < Math.max(1, n); i++) drawHead(ctx, m + hs * 1.2 + i * hs * 2.6, y + hs * 2.4, hs, { grey: n === 0 });
+      if (info.lives > 9) { ctx.font = `700 ${s * 0.9}px system-ui, sans-serif`; text(`×${info.lives}`, m + 9 * hs * 2.6 + 4 * u, y + hs * 2.6); }
+      y += hs * 4;
     }
     ctx.font = `600 ${s * 0.85}px system-ui, sans-serif`;
     if (info.best) { y += s * 0.9; text('Level Best ' + info.best.toLocaleString(), m, y); }

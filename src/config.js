@@ -16,6 +16,8 @@ export const TERRAIN = {
   summit: 4200, // the starting summit's height
   crevasse: 700, // how deep the cracks between spikes go
   wallSteep: 0.55, // the shape of the spikes' sides (lower is sheerer)
+  wideChance: 0.12, // the chance a spike has a broad top, to walk along between jumps
+  wideTop: 3.2, // how many times wider a broad top is
   roughness: 1, // rocky lumps on the sides
   treeline: 0.42, // trees grow below this fraction of the height
   snowline: 0.72, // snow lies above this fraction of the height
@@ -227,6 +229,8 @@ export const TUNING_TABS = [
       ['summit', 'Summit Height', 1500, 8000, 100],
       ['crevasse', 'Crevasse Depth', 150, 2000, 25],
       ['wallSteep', 'Spike Sides', 0.2, 1, 0.05],
+      ['wideChance', 'Broad Spike Tops', 0, 0.5, 0.01],
+      ['wideTop', 'Broad Tops Are Wider', 1.5, 6, 0.1],
       ['roughness', 'Roughness', 0, 3, 0.1],
       ['trees', 'Forests', 0, 1, 0.05],
       ['treeline', 'Treeline', 0, 1, 0.02],

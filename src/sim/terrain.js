@@ -23,6 +23,8 @@ export function generate(T, L) {
   const style = T.style || 'rock';
   const rnd = mulberry32(Math.imul(seed, 2654435761) ^ 0x9e3779b9);
   const R = (a, b) => a + (b - a) * rnd();
+  // which spikes have broad tops: their own stream, so the rest of the level stays as it was
+  const wideRnd = mulberry32(Math.imul(seed, 1597334677) ^ 0x51ed27);
 
   // --- the layout: tops to stand on, and canyons ---------------------------------------
   const platforms = []; // { x0, x1, y, kind: 'summit' | 'spike' | 'finish', group }
@@ -37,7 +39,8 @@ export function generate(T, L) {
     for (let s = 0; s < L.spikes; s++) {
       const gap = s === 0 && c > 0 ? 0 : L.gap * (1 + L.gapJitter * R(-1, 1));
       // some tops broad, some barely a foothold
-      const w = Math.max(24, L.topWidth * (1 + L.widthVary * R(-1, 1)));
+      const wide = s > 0 && wideRnd() < (T.wideChance ?? 0);
+      const w = Math.max(24, L.topWidth * (1 + L.widthVary * R(-1, 1))) * (wide ? T.wideTop ?? 1 : 1);
       // the tops wander up and down, never far from where the group began
       if (s > 0) y = clamp(y + R(-1, 1) * L.topVary, base - 1.5 * L.topVary, base + 1.5 * L.topVary);
       if (c === 0) y = Math.min(y, T.summit - 30); // nothing in the first group tops the summit

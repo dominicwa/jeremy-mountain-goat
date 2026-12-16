@@ -7,11 +7,11 @@
 
 A one-player mountain goat leaping game that runs in a web browser. You are Jeremy: a big, muscular body in a thick white coat, a small head, a thick white beard and black horns. Leap from spike top to spike top, glide the canyons on the wind, and try very hard not to break every bone in your body.
 
-![](docs/gallery/v0.4.4/01-alps-leap.jpg)
+![](docs/gallery/v0.4.5/01-alps-leap.jpg)
 
 There are eight chapters, each a mountain range somewhere in the world, and eight levels in each, every one harder than the last.
 
-![](docs/gallery/v0.4.4/04-sahara-pyramids.jpg)
+![](docs/gallery/v0.4.5/04-sahara-pyramids.jpg)
 
 ## Reviews
 
@@ -46,7 +46,7 @@ Jeremy's Journey takes him round the world, one mountain range at a time:
 5. **Zhangjiajie**: pillars in the mist, pagodas and cranes.
 6. **Mount Fuji**: cherry blossom, torii gates, snow monkeys, and Tokyo in the distance.
 7. **Antarctica**: icebergs, penguins and blizzards.
-8. **Everest**: prayer flags, yaks, snow leopards. The top of the world.
+8. **Everest**: prayer flags, yaks, snow leopards. The top of the world. What's up there? You'll have to get there to find out.
 
 Each has its own look, its own kind of rock, its own animals and its own weather from some level on. The journey is drawn on a map of the world, with a postcard at every place.
 
@@ -136,6 +136,7 @@ Every number that shapes the levels, Jeremy's jumping and gliding, and the camer
 ### Play Tips
 
 - Left alone on a ledge, he'll have a bite of grass. You might like to do the same.
+- Leave the title screen on for a bit, with the music up. Jeremy has something to say.
 - Look Ahead pulls the camera out to see what's coming. Use it.
 
 ## Developers

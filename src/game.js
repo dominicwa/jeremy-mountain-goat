@@ -23,6 +23,9 @@ import { createWorld } from './render/world.js';
 import { createMenu, h } from './ui/menu.js';
 import { createTuning, loadTuning } from './ui/tuning.js';
 import { LOGO } from './ui/logo.js';
+import { animateLogo } from './ui/logohead.js';
+import { createFinale } from './render/finale.js';
+import { drawHead } from './render/art.js';
 import { createMap } from './ui/map.js';
 import { uiScale } from './ui/scale.js';
 import { postcard } from './render/postcard.js';
@@ -74,7 +77,9 @@ export function start(container) {
   let level = save.unlocked - (chapter - 1) * LEVEL_COUNT;
   let ch = CHAPTERS[chapter - 1];
   let T, terr, scene, fx, body, goat, world, animals = [];
-  let mode = 'title'; // title, play, pause, dead, stranded, done
+  let mode = 'title'; // title, play, pause, dead, stranded, done, finale
+  let finale = null; // the ending, while it plays
+  let finished = false; // at the flag: the level waits from then on
   let time = 0, deadT = 0, deathLine = '', deaths = [];
   let stats = null;
   // a run: lives, the score and the power-ups held, carried from level to level until the lives
@@ -139,6 +144,7 @@ export function start(container) {
   const bestScore = (c = chapter, n = level) => save.scores[bestKey(c, n)] || 0;
 
   function build(c = chapter, n = level) {
+    finished = false;
     chapter = c; level = n; ch = CHAPTERS[c - 1];
     const hazards = {};
     for (const k of Object.keys(ch.hazards)) hazards[k] = hasHazard(ch, k, n);
@@ -172,7 +178,12 @@ export function start(container) {
     return h('table', {}, h('tr', {}, h('th', {}, ''), h('th', {}, 'Keyboard'), h('th', {}, 'Gamepad')),
       keyHelp(input.keys).map(([what, k, p]) => h('tr', {}, h('td', {}, what), h('td', {}, h('span', { class: 'key' }, k)), h('td', {}, h('span', { class: 'key' }, p)))));
   }
-  function logo() { const d = h('div', { class: 'logo-wrap' }); d.innerHTML = LOGO; return d; }
+  function logo() {
+    const d = h('div', { class: 'logo-wrap' }); d.innerHTML = LOGO;
+    // he sings along with the title song; once the journey's done, his Mum is with him
+    animateLogo(d, { clock: () => music.position('intro'), mum: !!settings.mum });
+    return d;
+  }
   const where = (c = chapter, n = level) => `${CHAPTERS[c - 1].name} · Level ${n}`;
   function showTitle() {
     mode = 'title';
@@ -304,7 +315,7 @@ export function start(container) {
         h('p', {}, `${C.blurb} ${done ? `Levels done: ${done} of ${LEVEL_COUNT}.` : ''}`)));
     const go = paused ? () => toPlay() : () => { audio.init(); abandon(); build(cu, lv); toPlay(); };
     const label = paused || done ? 'Continue Chapter' : cu === 1 ? 'Start the Journey' : 'Start Next Chapter';
-    menu.show([h('h2', {}, "Jeremy's Journey"), map.el, info], [[label, go, 'big'], ['Back', back]], { cls: 'wide map-card', close: map.stop });
+    menu.show([h('h2', {}, "Jeremy's Journey"), map.el, info], [[label, go, 'big'], [back === showTitle ? 'Back to Main Menu' : 'Back', back]], { cls: 'wide map-card', close: map.stop });
     map.start();
   }
   function showSettings(back, focus = 0) {
@@ -367,6 +378,7 @@ export function start(container) {
   }
   function showDone() {
     mode = 'done';
+    finished = true;
     const tops = T.platforms.length - 1;
     const bonus = Math.max(0, Math.round((SCORE.par * tops - time) * SCORE.timeBonus));
     addPoints(bonus);
@@ -386,7 +398,7 @@ export function start(container) {
     const chapterDone = level === LEVEL_COUNT;
     const next = () => { if (chapterDone) build(chapter + 1, 1); else build(chapter, level + 1); toPlay(); };
     menu.show([
-      h('h2', {}, lastLevel ? 'Jeremy is on top of the world!' : chapterDone ? `${ch.name} conquered!` : `Level ${level} done!`),
+      h('h2', {}, lastLevel ? 'Jeremy is on top of the world!' : chapterDone ? `${ch.name} conquered!` : `Level ${level} Complete`),
       h('p', { class: 'sub' }, [isBest ? (prev ? 'A new best time.' : 'Your first time across.') : `Best time: ${clock(prev)}.`, score > prevScore && prevScore ? ' A new high score for this level!' : '', extra ? ' An extra life!' : ''].join('')),
       h('div', { class: 'stats' },
         h('span', {}, 'Time'), h('b', {}, clock(time)),
@@ -398,14 +410,37 @@ export function start(container) {
         h('span', {}, 'Time Bonus'), h('b', {}, bonus),
         h('span', {}, 'This Level'), h('b', {}, score),
         h('span', {}, 'Score'), h('b', { class: 'score' }, run.score),
-        h('span', {}, 'Lives'), h('b', {}, '❤️'.repeat(run.lives))),
+        h('span', {}, 'Lives'), h('b', { class: 'lives' }, ...livesIcons(run.lives))),
     ], [
-      ...(lastLevel ? [] : [[chapterDone ? `On to ${CHAPTERS[chapter].name}` : 'Next Level', () => (choices ? showChoice(next) : next()), 'big']]),
-      ["Jeremy's Journey", () => showJourney(showTitle)],
-    ]);
+      ...(lastLevel ? [['Into the Mist…', startFinale, 'big']] : [[chapterDone ? `On to ${CHAPTERS[chapter].name}` : 'Next Level', () => (choices ? showChoice(next) : next()), 'big']]),
+      ["Back to Jeremy's Journey", () => showJourney(showTitle)],
+    ], { cls: 'even' });
     audio.fanfare();
     audio.bleat('yay');
     if (lastLevel) gameOver(true);
+  }
+  /** A little Jeremy for each life, as pictures for a card. */
+  let headPic = null;
+  function livesIcons(n) {
+    if (!headPic) {
+      const cv = document.createElement('canvas'); cv.width = 64; cv.height = 72;
+      drawHead(cv.getContext('2d'), 32, 44, 16);
+      headPic = cv.toDataURL('image/png');
+    }
+    return Array.from({ length: Math.min(n, 9) }, () => h('img', { src: headPic, alt: '', class: 'life' })).concat(n > 9 ? [`×${n}`] : []);
+  }
+  /** The ending: the top of the world, the mist, and someone waiting there. */
+  function startFinale() {
+    menu.hide();
+    mode = 'finale';
+    finale = createFinale();
+  }
+  function endFinale() {
+    finale = null;
+    // from now on, his Mum is with him in the title logo
+    settings.mum = true;
+    storeSettings();
+    showTitle();
   }
   /** Pick one of three power-ups; then carry on with `then`. */
   function showChoice(then = () => toPlay()) {
@@ -598,7 +633,7 @@ export function start(container) {
         body.jolt((Math.random() - 0.5) * e.impact * 0.4, e.impact * 0.3);
         if (e.impact > GOAT.tumbleHurt) {
           fx.blood(e.x, e.y, Math.round(e.impact / 35), e.impact * 0.35);
-          fx.stain(e.x, e.y, 3 + e.impact / 90);
+          fx.stain(e.x, e.y, 3 + e.impact / 90, ...T.normalAt(e.x, e.y));
           if (e.impact > 600) audio.crunch(e.impact);
           shake(Math.min(0.5, e.impact / 2000));
           input.rumble(Math.min(1, e.impact / 900), 120);
@@ -606,7 +641,7 @@ export function start(container) {
         break;
       case 'splat':
         audio.splat(e.impact); audio.crunch(e.impact * 1.5);
-        fx.blood(e.x, e.y, Math.round(120 * fx.gore()), 600); fx.stain(e.x, e.y, 26); fx.stain(e.x + 24, e.y, 16); fx.stain(e.x - 28, e.y, 14);
+        fx.blood(e.x, e.y, Math.round(120 * fx.gore()), 600); fx.stain(e.x, e.y, 20, ...T.normalAt(e.x, e.y)); fx.stain(e.x + 24, e.y, 12, ...T.normalAt(e.x + 24, e.y)); fx.stain(e.x - 28, e.y, 10, ...T.normalAt(e.x - 28, e.y));
         shake(1); input.rumble(1, 500);
         break;
       case 'death':
@@ -671,7 +706,7 @@ export function start(container) {
         break;
       case 'maul':
         audio.roar(e.kind === 'leopard'); audio.crunch(900); audio.splat(800);
-        fx.blood(e.x, e.y + 20, Math.round(80 * fx.gore()), 400); fx.stain(e.x, e.y, 18);
+        fx.blood(e.x, e.y + 20, Math.round(80 * fx.gore()), 400); fx.stain(e.x, e.y, 14, ...T.normalAt(e.x, e.y));
         shake(1); input.rumble(1, 500);
         break;
       case 'butt': audio.thud(500); audio.bleat('uhoh'); fx.say('Headbutt!', e.x, e.y + 50, '#ffe27a', 1); shake(0.4); input.rumble(0.7, 200); streak = 0; break;
@@ -789,8 +824,23 @@ export function start(container) {
     const inp = input.read();
     if (inp.anyPressed || touch.used) audio.init();
     touch.show(mode === 'play' && !menu.open, run.inv.length > 0, run.inv.length > 1);
-    music.want(mode === 'title' ? 'intro' : ch.id);
+    music.want(mode === 'title' ? 'intro' : mode === 'finale' ? 'finale' : ch.id);
     if (inp.tuningPressed) tuning.toggle();
+    // the ending plays on its own; Pause or Back skips on
+    if (mode === 'finale') {
+      if (inp.pausePressed || inp.backPressed) finale.skip();
+      finale.step(dt);
+      for (const e of finale.events()) {
+        if (e.type === 'hoof') audio.hoof(0.6);
+        else if (e.type === 'thud') audio.thud(e.k);
+        else if (e.type === 'splash') audio.splash(e.k);
+        else if (e.type === 'chime') audio.chime();
+      }
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      finale.draw(ctx, W, H);
+      if (finale.done) endFinale();
+      return;
+    }
     if (menu.open) menu.nav(inp);
     else if ((mode === 'play' || mode === 'dead' || mode === 'stranded') && inp.pausePressed) showPause();
     if ((mode === 'play' || mode === 'dead' || mode === 'stranded') && inp.restartPressed) toPlay(true);
@@ -809,7 +859,8 @@ export function start(container) {
         jumpLock = true;
       }
     }
-    const running = mode !== 'pause' && !photo;
+    // the game waits while a photo's out, and once he's at the flag (nothing can go wrong after)
+    const running = mode !== 'pause' && !finished && !photo;
     if (running) {
       acc += dt;
       // presses wait for the next tick (a fast screen can draw a frame with none)
@@ -983,6 +1034,9 @@ export function start(container) {
     /** Opens a menu (for the screenshot scripts): title, journey, help, settings, controls, pause or choice. */
     show: (name) => ({ title: showTitle, journey: () => showJourney(showTitle), help: showHelp, settings: () => showSettings(showTitle), controls: () => showControls(showTitle), pause: showPause, choice: () => showChoice() })[name](),
     play: (c = chapter, n = level) => { audio.init(); build(c, n); toPlay(); },
+    /** The ending, from the start (or `at` seconds in). */
+    ending: (at = 0) => { audio.init(); startFinale(); if (at) { for (let s = 0; s < at; s += 0.05) finale.step(0.05); finale.events(); } },
+    get finale() { return finale; },
     /** Stands him on platform i (for trying a spot out from the console). */
     teleport: (i) => {
       const p = T.platforms[Math.max(0, Math.min(T.platforms.length - 1, i))];

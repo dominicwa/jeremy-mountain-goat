@@ -25,8 +25,18 @@ export function drawHead(ctx, x, y, s, { tilt = 0, blink = false, grey = false }
   ctx.save();
   ctx.translate(x, y); ctx.rotate(tilt);
   if (grey) ctx.globalAlpha *= 0.35;
-  ctx.strokeStyle = HORN; ctx.lineWidth = s * 0.26; ctx.lineCap = 'round';
-  for (const k of [-1, 1]) { ctx.beginPath(); ctx.arc(k * s * 0.55, -s * 0.75, s * 0.4, k > 0 ? Math.PI * 1.1 : -Math.PI * 0.1, k > 0 ? Math.PI * 2.3 : Math.PI * 0.8, k < 0); ctx.stroke(); }
+  // horns: two clear crescents sweeping up and out, standing just off the top of his head
+  ctx.fillStyle = HORN;
+  for (const k of [-1, 1]) {
+    ctx.beginPath();
+    ctx.moveTo(k * s * 0.12, -s * 1.02);
+    ctx.quadraticCurveTo(k * s * 0.2, -s * 1.75, k * s * 0.95, -s * 1.85);
+    ctx.quadraticCurveTo(k * s * 0.55, -s * 1.5, k * s * 0.48, -s * 0.98);
+    ctx.closePath(); ctx.fill();
+  }
+  // ears, out to the sides
+  ctx.fillStyle = FUR; ctx.strokeStyle = OUTLINE; ctx.lineWidth = s * 0.08;
+  for (const k of [-1, 1]) { ctx.beginPath(); ctx.ellipse(k * s * 0.82, -s * 0.38, s * 0.36, s * 0.15, k * 0.35, 0, TAU); ctx.fill(); ctx.stroke(); }
   ctx.fillStyle = FUR; ctx.strokeStyle = OUTLINE; ctx.lineWidth = s * 0.1;
   ctx.beginPath(); ctx.ellipse(0, 0, s * 0.7, s * 0.95, 0, 0, TAU); ctx.fill(); ctx.stroke();
   ctx.beginPath(); for (let k = 0; k < 5; k++) fluff(ctx, (k - 2) * s * 0.28, -s * 0.85, s * 0.24, 7, 0.2, k); ctx.fill();

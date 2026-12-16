@@ -54,7 +54,11 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #7fb0d8; fon
 
 /* the Chapters map */
 .card.map-card { width: min(900px, calc(96vw / var(--ui, 1))); padding: 18px 20px; }
-.map { position: relative; width: min(100%, calc((90vh / var(--ui, 1) - 200px) * 2.4)); margin: 0 auto; aspect-ratio: 2.4; border-radius: 12px; overflow: hidden; box-shadow: inset 0 0 0 2px #b9a77a; }
+.stats b.lives { display: flex; gap: 2px; align-items: center; flex-wrap: wrap; }
+.stats b.lives img.life { width: 22px; height: 25px; }
+.card.even > .buttons { flex-wrap: nowrap; }
+.card.even > .buttons button { flex: 1 1 0; }
+.map { position: relative; width: min(100%, calc((78vh / var(--ui, 1) - 230px) * 2.4)); margin: 0 auto; aspect-ratio: 2.4; border-radius: 12px; overflow: hidden; box-shadow: inset 0 0 0 2px #b9a77a; }
 .map-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .map-pins { position: absolute; inset: 0; }
 .map-pins .pin { position: absolute; transform: translate(-50%, -50%); width: 44px; height: 44px; padding: 0; border-radius: 50%; background: #f7f1de; border: 3px solid #fff; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35); overflow: visible; }

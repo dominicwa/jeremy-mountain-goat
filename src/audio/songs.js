@@ -4,6 +4,8 @@
 
 const n = (d, len) => d + '_'.repeat(len - 1); // a note held `len` sixteenths
 const r = (len) => '.'.repeat(len); // a rest
+/** A pattern made exactly `len` sixteenths long: rests added at the end, or cut short. */
+const fit = (pat, len) => { const q = pat.replace(/\s+/g, ''); return q.length >= len ? q.slice(0, len) : q + r(len - q.length); };
 const MINOR = [0, 2, 3, 5, 7, 8, 10], MAJ_PENTA = [0, 2, 4, 7, 9], MIN_PENTA = [0, 3, 5, 7, 10];
 
 export const SONGS = {
@@ -25,6 +27,40 @@ export const SONGS = {
       { inst: 'brass', oct: 0, vol: 0.32, chord: [0, 2, 4], pat: r(96) + n(1, 6) + r(26) },
       // Jeremy, from the summit: a long "maaa", and a "ba-aa" after it
       { inst: 'bleat', oct: 0, vol: 0.6, pat: r(98) + n(5, 12) + r(2) + n(8, 3) + n(5, 9) + r(4) },
+    ],
+  },
+
+  // The Ending: Jeremy's last climb through the mist (a lonely flute over dark chords), the
+  // build as the mist clears, the climax as he finds his Mum (brass, a crash, two bleats), and a
+  // long, calm fade as the camera pulls out over their new home. 27 bars, played once.
+  finale: {
+    bpm: 72, root: 62, scale: MINOR, gain: 0.6, reverb: 0.55, echo: { beats: 0.75, feedback: 0.3, mix: 0.2 }, fadeIn: 1.5,
+    tracks: [
+      // chords, two bars each: the climb (Dm Bb Gm A), the build (Dm Bb F C Gm A), the climax
+      // (F C Dm Bb), home (Bb F C F, F held), fading away
+      { inst: 'pad', oct: 0, vol: 0.18, chord: [0, 2, 4], cres: [0, 96, 0.5, 1], pat:
+        fit(n(1, 32) + n(6, 32) + n(4, 32) + n(5, 32) + n(1, 16) + n(6, 16) + n(3, 16) + n(7, 16) + n(4, 16) + n(5, 16) + n(3, 16) + n(7, 16) + n(1, 16) + n(6, 16) + n(6, 32) + n(3, 32) + n(7, 32) + n(3, 48) + r(16), 432) },
+      { inst: 'drone', oct: -1, vol: 0.12, cres: [0, 200, 0.4, 1], pat: fit(n(1, 128) + n(1, 96) + r(208), 432) },
+      // the lonely flute, climbing
+      { inst: 'flute', oct: 1, vol: 0.16, pan: 0.2, pat:
+        fit(r(16) + '5___4_3_2___1___' + r(16) + '3___4_5_6___5___' + r(16) + '4___3_2_1___2___' + r(16) + '2___3_4_5_______' + r(304), 432) },
+      // the build: toms, slow then rolling; a bass pulse; a horn calling
+      { inst: 'tom', oct: 0, vol: 0.28, pan: -0.15, cres: [128, 224, 0.15, 1], pat:
+        fit(r(128) + '1.......1.......' + '1.......1...5...' + '1...1...1...5...' + '1...1...5.5.5...' + '1.1.1.1.5.5.5.5.' + '1.1.5.5.8.8.5555' + r(192), 432) },
+      { inst: 'bass', oct: -1, vol: 0.36, cres: [128, 224, 0.4, 1], pat:
+        fit(r(128) + '1.1.1.1.1.1.1.1.6.6.6.6.6.6.6.6.3.3.3.3.3.3.3.3.7.7.7.7.7.7.7.7.4.4.4.4.4.4.4.4.5.5.5.5.5.5.5.5.' + '3.3.3.3.3.3.3.3.7.7.7.7.7.7.7.7.1.1.1.1.1.1.1.1.6.6.6.6.6.6.6.6.' + r(160), 432) },
+      { inst: 'horn', oct: 0, vol: 0.2, pan: 0.25, pat: fit(r(128) + n(5, 8) + n(6, 8) + n(8, 16) + n(6, 8) + n(5, 8) + n(3, 16) + n(5, 8) + n(7, 8) + n(9, 16) + n(8, 32) + r(240), 432) },
+      { inst: 'snare', vol: 0.18, cres: [192, 224, 0.2, 1], pat: fit(r(192) + 'o...o...o.o.o.o.' + 'oooooooooooooooo' + r(16) + '....o.......o...' + r(16) + '....o.......o.o.' + r(176), 432) },
+      { inst: 'swell', vol: 0.14, pat: fit(r(192) + n('x', 32) + r(208), 432) },
+      // the climax: a crash, brass, the melody up high
+      { inst: 'crash', vol: 0.34, pat: fit(r(224) + 'x' + r(31) + 'x' + r(175), 432) },
+      { inst: 'brass', oct: 0, vol: 0.28, chord: [0, 2, 4], pat: fit(r(224) + n(3, 12) + r(4) + n(7, 12) + r(4) + n(1, 12) + r(4) + n(6, 12) + r(4) + r(368 - 224 + 0 - 64), 432) },
+      { inst: 'horn', oct: 1, vol: 0.2, pan: -0.2, pat: fit(r(224) + n(3, 8) + n(5, 8) + n(7, 8) + n(8, 8) + n(9, 12) + n(8, 4) + n(7, 16) + n(8, 16) + n(6, 16) + n(5, 32) + r(80) + r(56), 432) },
+      // Jeremy and his Mum, bleating together
+      { inst: 'bleat', oct: 0, vol: 0.45, pat: fit(r(272) + n(5, 10) + r(2) + n(8, 3) + n(5, 9) + r(8) + n(3, 12) + r(388 - 304), 432) },
+      // home: bells and a gentle flute in the major, fading
+      { inst: 'glass', oct: 1, vol: 0.06, pan: 0.4, p: 0.8, cres: [320, 432, 1, 0.2], pat: fit(r(304) + '3.......5.......7.......5.......3.......5.......7.......a.......' + '3.......5.......7.......5.......' + r(32), 432) },
+      { inst: 'flute', oct: 1, vol: 0.13, pan: -0.25, cres: [320, 432, 1, 0.3], pat: fit(r(320) + '7___5_3_5_______' + '6___5_4_3_______' + '5___3_2_3_______' + '7___8___a_______' + n(8, 32) + r(16) + r(16), 432) },
     ],
   },
 

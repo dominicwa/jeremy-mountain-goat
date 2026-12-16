@@ -33,6 +33,7 @@ Plans and priorities live in [PLAN.md](PLAN.md).
 | `src/render/terrain.js` | The rock, painted pixel by pixel into cached chunks at two levels of detail: each chapter's `stone` (faceted cells lit as planes, cracks, bands, moss, gloss) |
 | `src/render/powers.js` | The power-ups drawn: parachute, rocket and its rainbow, ladder, music notes, the tadpole jar, the hearts around him |
 | `src/render/mum.js` | The five photos of Jeremy's Mum (`drawMumPhoto`), which `game.js` zooms up to fill the screen |
+| `src/render/finale.js` | The ending, after Everest's last level: a scripted scene in time with the `finale` song (the climb into the mist, Mum, the hug, the pull-out, The End, the cow) |
 | `src/render/postcard.js` | Each chapter's postcard for the map, drawn with the scene and world painters |
 | `src/render/body.js` | Jeremy's body: a ragdoll of points and sticks pulled into poses from the simulation (a four-legged walk, the glide, curled up), floppy tumbling, limp and breaking apart dead; drawn from its points |
 | `src/render/art.js` | His colours and the wool's scalloped circles |
@@ -40,7 +41,7 @@ Plans and priorities live in [PLAN.md](PLAN.md).
 | `src/render/scene.js` | Sky, distant ranges, trees, the swirls, the level sign and flag, the aim arrow, the teetering and hanging meters, the HUD and the course map |
 | `src/render/world.js` | A chapter's look around the rock: its landmark in the distance (on a layer of its own), trees, props, animals, the rock's details (grass, flowers, stones, cracks, drips, icicles, worms; `grassAt` for grazing), the birds and the weather |
 | `src/render/critters.js` | The animals, and the eagle (ported from Biplanes 2026) and condor |
-| `src/ui/` | Menus (`menu.js`: a fixed title and buttons with the middle scrolling; Esc or B picks Back), Jeremy's Journey's world map (`map.js`), the Tuning panel (`tuning.js`: the ` key, or `?dev`) and the title logo (`logo.js`, an SVG) |
+| `src/ui/` | Menus (`menu.js`: a fixed title and buttons with the middle scrolling; Esc or B picks Back), Jeremy's Journey's world map (`map.js`), the Tuning panel (`tuning.js`: the ` key, or `?dev`), the title logo (`logo.js`, an SVG) and its head come alive (`logohead.js`: a canvas over the logo's head that turns and sings with the title song's bleat, `music.position('intro')`; Mum behind him once the ending's been seen, `settings.mum`) |
 | `src/net/scoreboard.js` | Runs' scores: kept in the browser, and on a Pilot Server's scoreboard when one serves the game (signing in with pilot name and code) |
 | `src/version.js` | `VERSION`, the same as package.json's (a test checks) |
 | `icons/` | The app icon (`icon.svg`, inlined by the build as the favicon) |

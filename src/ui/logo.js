@@ -17,7 +17,7 @@ export const LOGO = `<svg class="logo" xmlns="http://www.w3.org/2000/svg" viewBo
   <defs><linearGradient id="lg-rock" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8a8378"/><stop offset="1" stop-color="#5f5950"/></linearGradient></defs>
   <path d="M0 150 L70 62 L102 98 L150 30 L215 120 L250 92 L300 150 Z" fill="url(#lg-rock)"/>
   <path d="M70 62 L84 80 L76 77 L66 83 L60 75 Z M150 30 L170 58 L158 52 L148 62 L138 52 L130 57 Z" fill="#f4f8fc"/>
-  <g transform="translate(120 96) scale(7 -7)">${HEAD}</g>
+  <g class="lg-head" transform="translate(120 96) scale(7 -7)">${HEAD}</g>
   <g font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-weight="900" text-anchor="middle">
     <text x="372" y="112" font-size="96" textLength="316" lengthAdjust="spacingAndGlyphs" fill="#fff" stroke="#23303b" stroke-width="12" stroke-linejoin="round" paint-order="stroke">JEREMY</text>
     <path d="M214 128 H530 L516 146 L530 164 H214 L228 146 Z" fill="#d23b2e" stroke="#23303b" stroke-width="4" stroke-linejoin="round"/>

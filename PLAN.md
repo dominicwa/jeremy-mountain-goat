@@ -9,6 +9,19 @@
 - [ ] Deeper themes for the later chapters: temple and pyramid tops, rooftops by Tokyo
 - [ ] More power-ups; a ghost of your best run; medals
 
+## v0.4.5: the singing logo and the ending
+
+- [x] The title logo's Jeremy turns to the player and sings the title song's bleat, in time with
+      its notes; then a smile, a slow blink, a bow, and back to profile. A little different every time
+- [x] The ending, after Everest: the last climb into the mist, a glimpse of someone, his eyes,
+      his Mum, love rays, the photo from his pocket, a hug, the pull-out over their new home and
+      the mountains, The End, and a cow. Its own song, building to a climax and fading away
+- [x] After the ending, Mum is behind him in the title logo
+- [x] A few spikes have broad tops, to walk along between jumps
+- [x] Level Complete cards: Jeremys for lives, even buttons, Back to Jeremy's Journey
+- [x] Jeremy's Journey: Back to Main Menu, and Antarctica's pin no longer cut off; a clearer head
+      for lives, horns and ears standing out
+
 ## v0.4.4: tadpoles and Mum
 
 - [x] Jar of Tadpoles (core): he drinks it, gets frog hind legs and a long floppy tongue; jumps

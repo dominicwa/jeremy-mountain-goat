@@ -167,6 +167,13 @@ export function createMusic(audio, songs) {
     setVolume(v) { vol = v; if (out) out.gain.setTargetAtTime(on ? vol : 0, ctx.currentTime, 0.1); },
     setOn(o) { on = o; if (out) out.gain.setTargetAtTime(on ? vol : 0, ctx.currentTime, 0.2); },
     get playing() { return playing.filter((p) => !p.fading).map((p) => p.name); },
+    /** Where song `name` is as it's heard now, in sixteenths from its start (counting on
+     *  through its loops), or null when it isn't playing (or the music is off). */
+    position(name) {
+      const pl = playing.find((p) => p.name === name && !p.fading);
+      if (!pl || !on || !ctx || ctx.state !== 'running') return null;
+      return pl.step - (pl.t - ctx.currentTime) / (60 / pl.song.bpm / 4);
+    },
     get wanted() { return want; },
     stop() { clearInterval(timer); for (const p of [...playing]) fadeOut(p, 0.3); },
   };

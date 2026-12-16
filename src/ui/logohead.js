@@ -10,7 +10,6 @@
 // and a turn of `a` puts a feature at profile x * cos a + front x * sin a (the shapes as points
 // on a head turning round), with the depth to draw them in order.
 
-const SD = 60 / 116 / 4; // the title song's sixteenth note, in seconds
 const LOOP = 128; // its length in sixteenths
 const START = 80; // where the turn starts, in sixteenths (the bleat is at 98)
 const SPAN = 68; // how long it all lasts, from START
@@ -231,18 +230,20 @@ export function animateLogo(wrap, { clock = () => null, mum = false } = {}) {
   wrap.appendChild(cv);
   const ctx = cv.getContext('2d');
   const t0 = performance.now();
-  // the canvas covers the logo's head and room around it (in the SVG's units)
-  const X0 = -20, Y0 = -30, W = 330, H = 250;
+  // the canvas covers the logo's head and room around it (in the SVG's units), inside the
+  // SVG's own box so it never makes the card any bigger
+  const X0 = 0, Y0 = 0, W = 320, H = 190;
   let raf = 0, sung = -1, lastPos = null;
   const frame = () => {
     if (!wrap.isConnected) { cancelAnimationFrame(raf); return; }
     raf = requestAnimationFrame(frame);
     const now = (performance.now() - t0) / 1000;
+    // he sings only with the song: no song (music off, sound off, not started), no singing
     let p = clock();
-    // no song: keep time on our own, so he still sings now and then
-    if (p == null || !isFinite(p)) p = now / SD + 20; else if (lastPos == null) sung = Math.floor((p - START) / LOOP) - 1;
+    if (p == null || !isFinite(p)) p = null; else if (lastPos == null) sung = Math.floor((p - START) / LOOP) - 1;
     lastPos = p;
     if (typeof window !== 'undefined' && window.jeremy && window.jeremy.logoAt != null) p = window.jeremy.logoAt;
+    if (p == null) p = START - 1;
     const k = Math.floor((p - START) / LOOP), u = p - START - k * LOOP;
     // the end of a song that started before the logo showed: only once he's sung this time round
     const live = k >= 0 && u < SPAN && (u < 30 || sung >= k || window.jeremy?.logoAt != null);
@@ -251,11 +252,14 @@ export function animateLogo(wrap, { clock = () => null, mum = false } = {}) {
     head.style.visibility = on ? 'hidden' : '';
     cv.style.display = on ? '' : 'none';
     if (!on) return;
+    // the card is zoomed (CSS zoom), so the screen's boxes are divided by that zoom to get
+    // the wrap's own CSS pixels; the canvas's pixels follow the screen
     const r = svg.getBoundingClientRect(), wr = wrap.getBoundingClientRect();
-    const sc = r.width / 560, dpr = Math.min(2, window.devicePixelRatio || 1);
+    const z = wrap.offsetWidth ? wr.width / wrap.offsetWidth : 1;
+    const sc = r.width / z / 560, dpr = Math.min(2, window.devicePixelRatio || 1) * z;
     const cw = Math.round(W * sc * dpr), ch = Math.round(H * sc * dpr);
     if (cv.width !== cw || cv.height !== ch) { cv.width = cw; cv.height = ch; }
-    Object.assign(cv.style, { left: `${r.left - wr.left + X0 * sc}px`, top: `${r.top - wr.top + Y0 * sc}px`, width: `${W * sc}px`, height: `${H * sc}px` });
+    Object.assign(cv.style, { left: `${(r.left - wr.left) / z + X0 * sc}px`, top: `${(r.top - wr.top) / z + Y0 * sc}px`, width: `${W * sc}px`, height: `${H * sc}px` });
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, cw, ch);
     const P = live ? pose(u, k, now) : pose(-1, 0, now);

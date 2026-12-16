@@ -181,7 +181,7 @@ export function start(container) {
   function logo() {
     const d = h('div', { class: 'logo-wrap' }); d.innerHTML = LOGO;
     // he sings along with the title song; once the journey's done, his Mum is with him
-    animateLogo(d, { clock: () => music.position('intro'), mum: !!settings.mum });
+    animateLogo(d, { clock: () => (settings.muted || !settings.musicVol ? null : music.position('intro')), mum: !!settings.mum });
     return d;
   }
   const where = (c = chapter, n = level) => `${CHAPTERS[c - 1].name} · Level ${n}`;
@@ -1015,6 +1015,11 @@ export function start(container) {
   const onVis = () => { if (document.hidden && mode === 'play') showPause(); };
   document.addEventListener('visibilitychange', onVis);
   window.addEventListener('resize', resize);
+  // sound starts on the first gesture of any kind (a click, a tap, any key), in the event
+  // itself so browsers allow it, and the music with it
+  const wake = () => { audio.init(); music.want(mode === 'title' ? 'intro' : mode === 'finale' ? 'finale' : ch.id); };
+  const gestures = ['pointerdown', 'keydown', 'touchstart'];
+  for (const e of gestures) window.addEventListener(e, wake, true);
 
   return {
     stop() {
@@ -1024,6 +1029,7 @@ export function start(container) {
       touch.stop();
       document.removeEventListener('visibilitychange', onVis);
       window.removeEventListener('resize', resize);
+      for (const e of gestures) window.removeEventListener(e, wake, true);
       container.replaceChildren();
     },
     // for the console and the smoke test

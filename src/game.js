@@ -443,7 +443,8 @@ export function start(container) {
     store();
     const m = (u) => `${Math.round(u / UNITS_PER_M)} m`;
     const chapterDone = level === LEVEL_COUNT;
-    const next = () => { if (chapterDone) build(chapter + 1, 1); else build(chapter, level + 1); toPlay(); };
+    const next = () => { build(chapter, level + 1); toPlay(); };
+    const onward = () => showJourney(showTitle);
     menu.show([
       h('h2', {}, lastLevel ? 'Jeremy is on top of the world!' : chapterDone ? `${ch.name} conquered!` : `Level ${level} Complete`),
       h('p', { class: 'sub' }, [isBest ? (prev ? 'A new best time.' : 'Your first time across.') : `Best time: ${clock(prev)}.`, score > prevScore && prevScore ? ' A new high score for this level!' : '', extra ? ' An extra life!' : ''].join('')),
@@ -459,8 +460,10 @@ export function start(container) {
         h('span', {}, 'Score'), h('b', { class: 'score' }, run.score),
         h('span', {}, 'Lives'), h('b', { class: 'lives' }, ...livesIcons(run.lives))),
     ], [
-      ...(lastLevel ? [['Into the Mist…', startFinale, 'big']] : [[chapterDone ? `On to ${CHAPTERS[chapter].name}` : 'Next Level', () => (choices ? showChoice(next) : next()), 'big']]),
-      ["Back to Jeremy's Journey", () => showJourney(showTitle)],
+      // the end of a chapter: one way on, to the map, where he walks on to the next one
+      ...(lastLevel ? [['Into the Mist…', startFinale, 'big']]
+        : chapterDone ? [[`On to ${CHAPTERS[chapter].name}`, () => (choices ? showChoice(onward) : onward()), 'big']]
+        : [['Next Level', () => (choices ? showChoice(next) : next()), 'big'], ["Back to Jeremy's Journey", () => showJourney(showTitle)]]),
     ], { cls: 'even' });
     audio.fanfare();
     audio.bleat('yay');

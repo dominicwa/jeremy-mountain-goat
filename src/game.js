@@ -730,6 +730,7 @@ export function start(container) {
         break;
       case 'bombDive': audio.whistle(); break;
       case 'bombPullStart': if (e.swirl) audio.blip(); break;
+      case 'bombMiss': fx.say(e.why === 'short' ? 'Dive From Higher!' : e.why === 'early' ? 'Pulled Up Too Soon!' : 'Pulled Up Too Late!', e.x, e.y + 30, '#ffb3a8', 0.85); break;
       case 'bombPull':
         addPoints(e.pts); audio.blastOff(); shake(0.9); input.rumble(1, 700);
         banner = { text: 'BOMB PULL!', pts: e.pts, mult: 1, col: '#ff8a1c', t: clockT, shudder: true };

@@ -164,8 +164,16 @@ export function start(container) {
     stats = { top: 0, drop: 0, glide: 0, rolls: 0, jumps: 0, clean: 0 };
     score = 0; streak = 0; saving = false; choices = 0;
     visited = new Set([T.platforms[0]]); // no points for the ledge he starts on
-    // things that last a level are gone at the start of the next
-    run.inv = run.inv.filter((id) => POWERUPS[id].keeps !== 'stage');
+    // things that last a level are gone at the start of the next, unless they were picked
+    // after the last one ended (on its Level Complete card): those are for this one
+    const fresh = [...(run.carry || [])];
+    run.carry = [];
+    run.inv = run.inv.filter((id) => {
+      if (POWERUPS[id].keeps !== 'stage') return true;
+      const i = fresh.indexOf(id);
+      if (i >= 0) fresh.splice(i, 1);
+      return i >= 0;
+    });
     sel = Math.min(sel, Math.max(0, run.inv.length - 1));
     levelStart = { c, n, score: run.score, next: run.next, inv: [...run.inv] };
     store();
@@ -476,7 +484,10 @@ export function start(container) {
       const P = POWERUPS[id];
       if (id === 'life') run.lives = Math.min(SCORE.livesMax, run.lives + 1);
       else if (P.use === 'now') pendingNow.push(id);
-      else { run.inv.push(id); sel = run.inv.length - 1; }
+      else {
+        run.inv.push(id); sel = run.inv.length - 1;
+        if (finished) (run.carry = run.carry || []).push(id); // picked between levels: for the next
+      }
       store();
       audio.fanfare();
       if (choices) showChoice(then); else then();

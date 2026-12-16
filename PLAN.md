@@ -20,6 +20,7 @@
 - [x] After the ending, Mum is behind him in the title logo
 - [x] A few spikes have broad tops, to walk along between jumps
 - [x] The poopy pill can go again two seconds later, until the end of the level
+- [x] A power-up that lasts a level, picked on the Level Complete card, lasts the next level (it was lost at once)
 - [x] Walking (or scrambling) onto the last summit finishes the level, not only landing on it
 - [x] Level Complete cards: Jeremys for lives, even buttons, Back to Jeremy's Journey
 - [x] Jeremy's Journey: Back to Main Menu, and Antarctica's pin no longer cut off; a clearer head

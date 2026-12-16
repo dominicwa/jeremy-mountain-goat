@@ -34,6 +34,7 @@ Plans and priorities live in [PLAN.md](PLAN.md).
 | `src/render/powers.js` | The power-ups drawn: parachute, rocket and its rainbow, ladder, music notes, the tadpole jar, the hearts around him |
 | `src/render/mum.js` | The five photos of Jeremy's Mum (`drawMumPhoto`), which `game.js` zooms up to fill the screen |
 | `src/render/finale.js` | The ending, after Everest's last level: a scripted scene in time with the `finale` song (the climb into the mist, Mum, the hug, the pull-out, The End, the cow) |
+| `src/render/opening.js` | The opening, before a new journey: a scripted scene with three songs (`picnic`, `river`, `herd`; `song` says which): the picnic, the butterfly, the river, the cows, growing up, the dream, It Begins… |
 | `src/render/postcard.js` | Each chapter's postcard for the map, drawn with the scene and world painters |
 | `src/render/body.js` | Jeremy's body: a ragdoll of points and sticks pulled into poses from the simulation (a four-legged walk, the glide, curled up), floppy tumbling, limp and breaking apart dead; drawn from its points |
 | `src/render/art.js` | His colours and the wool's scalloped circles |

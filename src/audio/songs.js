@@ -6,8 +6,12 @@ const n = (d, len) => d + '_'.repeat(len - 1); // a note held `len` sixteenths
 const r = (len) => '.'.repeat(len); // a rest
 /** A pattern made exactly `len` sixteenths long: rests added at the end, or cut short. */
 const fit = (pat, len) => { const q = pat.replace(/\s+/g, ''); return q.length >= len ? q.slice(0, len) : q + r(len - q.length); };
-const MINOR = [0, 2, 3, 5, 7, 8, 10], MAJ_PENTA = [0, 2, 4, 7, 9], MIN_PENTA = [0, 3, 5, 7, 10];
+const MAJOR = [0, 2, 4, 5, 7, 9, 11], MINOR = [0, 2, 3, 5, 7, 8, 10], MAJ_PENTA = [0, 2, 4, 7, 9], MIN_PENTA = [0, 3, 5, 7, 10];
 
+/** A scale degree as a pattern character (1 to 9, then a to e). */
+const dg = (d) => (d < 10 ? String(d) : 'abcde'[d - 10]);
+/** A bar of a chord's notes going up and down in eighths, from degree d. */
+const arp = (d) => [d, d + 2, d + 4, d + 7, d + 4, d + 2, d + 4, d + 2].map((x) => dg(x) + '.').join('');
 const IL = 368; // the title song's length in sixteenths (23 bars)
 
 export const SONGS = {
@@ -44,6 +48,61 @@ export const SONGS = {
   },
 
 
+
+  // The opening, in three parts (the game picks the one for the scene: see render/opening.js).
+  // A Picnic: a sunny little tune in F, plucked, with a flute; it loops while he chases butterflies.
+  picnic: {
+    bpm: 100, root: 65, scale: MAJOR, gain: 0.55, reverb: 0.3, echo: { beats: 0.5, feedback: 0.25, mix: 0.15 }, fadeIn: 0.6,
+    tracks: [
+      // I vi IV V | I vi IV V I
+      { inst: 'pluck', oct: 0, vol: 0.24, pan: -0.2, pat: [1, 6, 4, 5, 1, 6, 4, 1].map(arp).join('') },
+      { inst: 'bass', oct: -1, vol: 0.3, pat: [1, 6, 4, 5, 1, 6, 4, 1].map((d) => n(dg(d), 6) + r(2) + n(dg(d), 6) + r(2)).join('') },
+      { inst: 'flute', oct: 1, vol: 0.15, pan: 0.2, pat: fit(
+        '3_5_8___7_5_3___' + '6_5_3___1_______' + '4_6_8___a_8_6___' + '7___5___2_______' +
+        '3_5_8___7_5_3___' + '6_5_3___1___3___' + '4_6_8_6_5_4_3_2_' + '1_______' + r(8), 128) },
+      { inst: 'glass', oct: 1, vol: 0.06, pan: 0.35, pat: fit(r(14) + '8' + r(17) + '5' + r(29) + 'a' + r(21) + '8' + r(13) + '5', 128) },
+      { inst: 'tick', vol: 0.08, pat: '..x...x...x...x.'.repeat(8) },
+    ],
+  },
+  // Swept Away: drums and a pounding bass in D minor as the river takes him; brass at the rapids.
+  river: {
+    bpm: 132, root: 62, scale: MINOR, gain: 0.6, reverb: 0.35, echo: { beats: 0.75, feedback: 0.3, mix: 0.15 }, fadeIn: 0.2,
+    tracks: [
+      { inst: 'tom', oct: 0, vol: 0.3, pan: -0.15, cres: [0, 128, 0.4, 1], pat: '1..1..1.1..1..5.'.repeat(15) + '1.1.5.5.8.8.5555' },
+      { inst: 'tom', oct: 1, vol: 0.2, pan: 0.2, pat: r(128) + '..5...5...5.5.5.'.repeat(7) + '5555555555555555' },
+      { inst: 'bass', oct: -1, vol: 0.4, pat: [1, 6, 7, 1, 1, 6, 7, 5, 1, 6, 7, 1, 6, 7, 5, 5].map((d) => (dg(d) + '.').repeat(8)).join('') },
+      { inst: 'snare', vol: 0.18, pat: r(64) + '....o.......o...'.repeat(3) + 'o.o.o.o.oooooooo' + '....o.......o.o.'.repeat(7) + 'oooooooooooooooo' },
+      { inst: 'pad', oct: -1, vol: 0.12, chord: [0, 2, 4], pat: [1, 6, 7, 1, 1, 6, 7, 5, 1, 6, 7, 1, 6, 7, 5, 5].map((d) => n(dg(d), 16)).join('') },
+      { inst: 'swell', vol: 0.12, pat: r(96) + n('x', 32) + r(96) + n('x', 32) },
+      { inst: 'crash', vol: 0.3, pat: fit(r(128) + 'x', 256) },
+      { inst: 'brass', oct: 0, vol: 0.26, chord: [0, 2, 4], pat: fit(r(128) + [1, 6, 7, 1, 6, 7, 5, 5].map((d) => n(dg(d), 3) + r(5) + dg(d) + '.' + dg(d) + r(5)).join(''), 256) },
+      { inst: 'horn', oct: 1, vol: 0.16, pan: 0.25, pat: fit(r(128) + n(5, 12) + n(4, 4) + n(3, 16) + n(4, 12) + n(5, 4) + n(1, 16) + n(3, 12) + n(4, 4) + n(5, 16) + n(7, 16) + n(5, 32), 256) },
+    ],
+  },
+  // A New Herd: waking up among the cows, growing up with them, Mum's photo, the dream of
+  // finding her, and the title. G major, 14 bars, in time with the scenes (bar 13 is the title).
+  herd: {
+    bpm: 74, root: 67, scale: MAJOR, gain: 0.6, reverb: 0.5, echo: { beats: 0.75, feedback: 0.3, mix: 0.2 }, fadeIn: 1.2,
+    tracks: [
+      // I IV vi V | I IV I V | vi IV vi V | I I
+      { inst: 'pad', oct: 0, vol: 0.15, chord: [0, 2, 4], cres: [0, 48, 0.4, 1], pat: [1, 4, 6, 5, 1, 4, 1, 5, 6, 4, 6, 5, 1, 1].map((d, i) => n(dg(d), i === 13 ? 12 : 16) + (i === 13 ? r(4) : '')).join('') },
+      { inst: 'bell', oct: 1, vol: 0.07, pan: 0.3, pat: fit('5' + r(7) + '3' + r(15) + '8' + r(11) + '6' + r(7) + '5' + r(3) + '4' + r(7) + '2', 224) },
+      { inst: 'bowl', oct: -1, vol: 0.1, pat: fit('1' + r(47) + '5', 224) },
+      // the walk: plucked chords and a soft tom, bars 4 to 8
+      { inst: 'pluck', oct: 0, vol: 0.18, pan: -0.25, pat: fit(r(48) + [5, 1, 4, 1, 5].map(arp).join(''), 224) },
+      { inst: 'tom', oct: -1, vol: 0.14, pat: fit(r(48) + '1.......1.......'.repeat(5) + r(48) + '1...1...1...1...1.1.1.1.5.5.5.5.', 224) },
+      { inst: 'flute', oct: 1, vol: 0.15, pan: 0.2, pat: fit(r(64) + '5___3_5_6___5___' + '4___6_8_7___5___' + '3___5_4_3___2___' + '1_______' + r(8) +
+        // the photo: a sad little phrase
+        '6___5___3_______' + '4___3___2___1___' + r(32), 224) },
+      // the dream, building: a horn climbing, a swell
+      { inst: 'horn', oct: 0, vol: 0.18, pan: 0.15, pat: fit(r(160) + n(3, 8) + n(4, 8) + n(5, 8) + n(6, 8) + n(5, 8) + n(7, 8) + n(8, 16) + n(8, 16) + n(7, 4) + n(8, 12), 224) },
+      { inst: 'swell', vol: 0.13, pat: fit(r(160) + n('x', 32), 224) },
+      // the title: a crash and the brass
+      { inst: 'crash', vol: 0.3, pat: fit(r(192) + 'x', 224) },
+      { inst: 'brass', oct: 0, vol: 0.28, chord: [0, 2, 4], pat: fit(r(192) + n(1, 8) + r(2) + n(5, 4) + r(2) + n(1, 12) + r(4), 224) },
+      { inst: 'bass', oct: -1, vol: 0.3, pat: fit(r(48) + [5, 1, 4, 1, 5, 6, 4, 6, 5, 1, 1].map((d) => n(dg(d), 8) + r(8)).join(''), 224) },
+    ],
+  },
 
   // The Ending: Jeremy's last climb through the mist (a lonely flute over dark chords), the
   // build as the mist clears, the climax as he finds his Mum (brass, a crash, two bleats), and a

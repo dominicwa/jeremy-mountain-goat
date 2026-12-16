@@ -139,6 +139,11 @@ export function createAudio() {
         case 'scream': bleat(480 + r * 60, 1.4, 0.5, 'scream', 24); break;
         case 'death': bleat(260 + r * 30, 1.6, 0.45, 'down', 9); break;
         case 'grunt': bleat(170 + r * 30, 0.13, 0.32, 'flat', 30); break;
+        // the opening: a lamb's little bleats and cries, his Mum's cry, and a cow
+        case 'lamb': bleat(620 + r * 80, 0.3, 0.26, 'up', 22); break;
+        case 'help': bleat(640 + r * 40, 0.8, 0.36, 'scream', 24); break;
+        case 'mum': bleat(270 + r * 20, 1.1, 0.4, 'scream', 13); break;
+        case 'moo': bleat(105 + r * 15, 1.3, 0.38, 'down', 3); break;
       }
     },
 

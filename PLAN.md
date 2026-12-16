@@ -17,6 +17,7 @@
 - [x] The ending, after Everest: the last climb into the mist, a glimpse of someone, his eyes,
       his Mum, love rays, the photo from his pocket, a hug, the pull-out over their new home and
       the mountains, The End, and a cow. Its own song, building to a climax and fading away
+- [x] The opening, before a new journey: a picnic with Mum, a butterfly, the river, the cows, growing up with the herd, Mum's photo and a dream; It Begins… (skippable; three songs of its own)
 - [x] After the ending, Mum is behind him in the title logo, while a journey that got there is saved
 - [x] How to Play scrolls with a gamepad (the right stick, or the d-pad and left stick)
 - [x] A few spikes have broad tops, to walk along between jumps

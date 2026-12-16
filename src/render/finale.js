@@ -68,7 +68,7 @@ function jeremyAt(t) {
 }
 
 /** Jeremy, side on and facing right, his hooves at (0, 0) of the current transform. */
-function drawGoat(ctx, S, P) {
+export function drawGoat(ctx, S, P) {
   const legs = S.legs || 'stand', ph = S.phase || 0;
   const fallen = legs === 'fallen' ? 1 : 0, crouch = legs === 'crouch' ? 1 - (S.rise || 0) * 0.6 : 0;
   const rear = legs === 'rear' ? S.rear ?? 1 : 0;
@@ -129,8 +129,9 @@ function drawGoat(ctx, S, P) {
   ctx.beginPath(); ctx.ellipse(-4, bodyY + 1, 14, 7.5, 0, 0, TAU); ctx.fill();
   leg(-12, false, false); leg(8, true, false);
   // the head, the logo's own, on his neck
-  const hx = 12, hy = bodyY - 9 + fallen * 4;
-  ctx.save(); ctx.translate(hx, hy); ctx.rotate(S.headRot || 0); ctx.scale(0.95, -0.95);
+  // (a lamb's head is bigger for its body: headScale)
+  const hs = S.headScale || 1, hx = 12 + (hs - 1) * 2, hy = bodyY - 9 + fallen * 4 - (hs - 1) * 5;
+  ctx.save(); ctx.translate(hx, hy); ctx.rotate(S.headRot || 0); ctx.scale(0.95 * hs, -0.95 * hs);
   drawHead(ctx, P);
   ctx.restore();
   ctx.restore();
@@ -488,7 +489,7 @@ export function createFinale() {
   };
 }
 
-function mix(a, b, k) {
+export function mix(a, b, k) {
   const p = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
   const A = p(a), B = p(b);
   return `rgb(${A.map((v, i) => Math.round(v + (B[i] - v) * k)).join(',')})`;

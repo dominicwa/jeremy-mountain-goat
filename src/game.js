@@ -25,6 +25,7 @@ import { createTuning, loadTuning } from './ui/tuning.js';
 import { LOGO } from './ui/logo.js';
 import { animateLogo } from './ui/logohead.js';
 import { createFinale } from './render/finale.js';
+import { createOpening } from './render/opening.js';
 import { drawHead } from './render/art.js';
 import { createMap } from './ui/map.js';
 import { uiScale } from './ui/scale.js';
@@ -82,8 +83,9 @@ export function start(container) {
   let level = save.unlocked - (chapter - 1) * LEVEL_COUNT;
   let ch = CHAPTERS[chapter - 1];
   let T, terr, scene, fx, body, goat, world, animals = [];
-  let mode = 'title'; // title, play, pause, dead, stranded, done, finale
+  let mode = 'title'; // title, play, pause, dead, stranded, done, finale, opening
   let finale = null; // the ending, while it plays
+  let opening = null, afterOpening = null; // the opening, before a new journey, and what comes after it
   let finished = false; // at the flag: the level waits from then on
   let time = 0, deadT = 0, deathLine = '', deaths = [];
   let stats = null;
@@ -218,7 +220,7 @@ export function start(container) {
     const i = slots.list.indexOf(null);
     if (i < 0) { showSlots(true); return; }
     useSlot(i, true); store();
-    showJourney(showTitle);
+    startOpening(() => showJourney(showTitle));
   }
   /** The saved journeys: pick one to carry on (or, `fresh`, to start over in). */
   function showSlots(fresh = false, armed = -1) {
@@ -228,7 +230,7 @@ export function start(container) {
       const label = [h('b', {}, `Journey ${i + 1}`), h('span', { class: 'slot-where' }, armed === i ? 'Press Again to Start Over' : where + pts)];
       if (!fresh) return [label, s ? () => { useSlot(i); store(); showJourney(showTitle); } : null, 'slot'];
       // starting over in a slot that has a journey: press twice
-      return [label, !s || armed === i ? () => { useSlot(i, true); store(); showJourney(showTitle); } : () => showSlots(true, i), 'slot' + (armed === i ? ' armed' : '')];
+      return [label, !s || armed === i ? () => { useSlot(i, true); store(); startOpening(() => showJourney(showTitle)); } : () => showSlots(true, i), 'slot' + (armed === i ? ' armed' : '')];
     });
     items.push(['Back', showTitle]);
     menu.show([h('h2', {}, fresh ? 'Start Over in Which Slot?' : 'Continue Your Journey'),
@@ -476,6 +478,21 @@ export function start(container) {
     menu.hide();
     mode = 'finale';
     finale = createFinale();
+  }
+  /** The song for what's on screen. */
+  function songNow() { return mode === 'title' ? 'intro' : mode === 'finale' ? 'finale' : mode === 'opening' ? opening.song : ch.id; }
+  /** The opening: a picnic, a butterfly, the river, and the cows. Then `then`. */
+  function startOpening(then) {
+    menu.hide();
+    mode = 'opening';
+    opening = createOpening();
+    afterOpening = then;
+  }
+  function endOpening() {
+    opening = null;
+    mode = 'title';
+    const then = afterOpening; afterOpening = null;
+    if (then) then();
   }
   function endFinale() {
     finale = null;
@@ -870,21 +887,23 @@ export function start(container) {
     const inp = input.read();
     if (inp.anyPressed || touch.used) audio.init();
     touch.show(mode === 'play' && !menu.open, run.inv.length > 0, run.inv.length > 1);
-    music.want(mode === 'title' ? 'intro' : mode === 'finale' ? 'finale' : ch.id);
+    music.want(songNow());
     if (inp.tuningPressed) tuning.toggle();
-    // the ending plays on its own; Pause or Back skips on
-    if (mode === 'finale') {
-      if (inp.pausePressed || inp.backPressed) finale.skip();
-      finale.step(dt);
-      for (const e of finale.events()) {
-        if (e.type === 'hoof') audio.hoof(0.6);
+    // the opening and the ending play on their own; Pause, Back or OK skips on
+    const film = mode === 'finale' ? finale : mode === 'opening' ? opening : null;
+    if (film) {
+      if (inp.pausePressed || inp.backPressed || inp.okPressed) film.skip();
+      film.step(dt);
+      for (const e of film.events()) {
+        if (e.type === 'hoof') audio.hoof(e.k ?? 0.6);
         else if (e.type === 'thud') audio.thud(e.k);
         else if (e.type === 'splash') audio.splash(e.k);
         else if (e.type === 'chime') audio.chime();
+        else if (e.type === 'bleat') audio.bleat(e.kind);
       }
       ctx.setTransform(1, 0, 0, 1, 0, 0);
-      finale.draw(ctx, W, H);
-      if (finale.done) endFinale();
+      film.draw(ctx, W, H);
+      if (film.done) { if (film === finale) endFinale(); else endOpening(); }
       return;
     }
     if (menu.open) menu.nav(inp, dt);
@@ -1059,7 +1078,7 @@ export function start(container) {
   window.addEventListener('resize', resize);
   // sound starts on the first gesture of any kind (a click, a tap, any key), in the event
   // itself so browsers allow it, and the music with it
-  const wake = () => { audio.init(); music.want(mode === 'title' ? 'intro' : mode === 'finale' ? 'finale' : ch.id); };
+  const wake = () => { audio.init(); music.want(songNow()); };
   const gestures = ['pointerdown', 'keydown', 'touchstart'];
   for (const e of gestures) window.addEventListener(e, wake, true);
 
@@ -1089,6 +1108,9 @@ export function start(container) {
     /** The ending, from the start (or `at` seconds in). */
     ending: (at = 0) => { audio.init(); startFinale(); if (at) { for (let s = 0; s < at; s += 0.05) finale.step(0.05); finale.events(); } },
     get finale() { return finale; },
+    /** The opening, from the start (or `at` seconds in). */
+    opening: (at = 0) => { audio.init(); startOpening(() => showJourney(showTitle)); if (at) { for (let s = 0; s < at; s += 0.05) opening.step(0.05); opening.events(); } },
+    get film() { return opening || finale; },
     /** Stands him on platform i (for trying a spot out from the console). */
     teleport: (i) => {
       const p = T.platforms[Math.max(0, Math.min(T.platforms.length - 1, i))];

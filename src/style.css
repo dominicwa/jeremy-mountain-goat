@@ -1,0 +1,141 @@
+html, body { margin: 0; height: 100%; overflow: hidden; background: #7fb0d8; font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; }
+#game { position: fixed; inset: 0; }
+#game canvas { display: block; width: 100%; height: 100%; }
+
+.overlay { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(14, 26, 38, 0.35); }
+.overlay.hidden, .tuning.hidden { display: none; }
+.card { zoom: var(--ui, 1); box-sizing: border-box; background: rgba(250, 248, 242, 0.96); color: #23303b; border-radius: 18px; padding: 26px 30px; max-width: min(560px, calc(92vw / var(--ui, 1))); max-height: calc(90vh / var(--ui, 1)); overflow: hidden; display: flex; flex-direction: column; box-shadow: 0 12px 40px rgba(0, 0, 0, 0.3); text-align: center; }
+.card h1 { margin: 0 0 4px; font-size: 40px; letter-spacing: -0.5px; }
+.card h2 { margin: 0 0 8px; font-size: 28px; }
+.card p { margin: 6px 0; line-height: 1.4; }
+.card .sub { color: #5b6772; margin-bottom: 14px; }
+.card table { margin: 12px auto; border-collapse: collapse; font-size: 15px; text-align: left; }
+.card td, .card th { padding: 3px 10px; }
+.card th { color: #5b6772; font-weight: 600; }
+.card td:first-child { color: #23303b; }
+.card .stats { display: grid; grid-template-columns: auto auto; gap: 4px 18px; justify-content: center; margin: 12px 0; text-align: left; }
+.card .stats b { text-align: right; }
+.buttons { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 16px; }
+.buttons button, .tuning button { font: inherit; font-weight: 700; border: 0; border-radius: 10px; padding: 10px 18px; background: #dfe6ec; color: #23303b; cursor: pointer; }
+.buttons button.focus { background: #e8b528; outline: 3px solid #23303b; }
+.buttons button:hover { background: #f0c94e; }
+
+.tuning { zoom: var(--ui, 1); position: absolute; top: 0; right: 0; bottom: 0; width: min(360px, calc(92vw / var(--ui, 1))); background: rgba(250, 248, 242, 0.95); color: #23303b; display: flex; flex-direction: column; box-shadow: -6px 0 24px rgba(0, 0, 0, 0.25); font-size: 13px; }
+.tuning .head { font-weight: 800; font-size: 18px; padding: 12px 14px 4px; }
+.tuning .tabs { display: flex; gap: 4px; padding: 6px 10px; flex-wrap: wrap; }
+.tuning .tabs button { padding: 6px 10px; font-size: 13px; }
+.tuning .tabs button.on { background: #e8b528; }
+.tuning .rows { overflow: auto; padding: 4px 14px; flex: 1; }
+.tuning .row { display: grid; grid-template-columns: 1fr 120px 56px; align-items: center; gap: 8px; padding: 3px 0; }
+.tuning .row input { width: 100%; }
+.tuning .val { text-align: right; font-variant-numeric: tabular-nums; }
+.tuning .actions { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 14px; border-top: 1px solid #ddd; }
+.tuning .actions button { padding: 8px 12px; font-size: 13px; }
+
+.logo-wrap svg { width: min(460px, calc(78vw / var(--ui, 1))); height: auto; display: block; margin: -6px auto 2px; }
+.card.wide { width: min(680px, calc(94vw / var(--ui, 1))); max-width: none; box-sizing: border-box; }
+.buttons.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
+.buttons.grid button:last-child { grid-column: 1 / -1; justify-self: center; min-width: 140px; }
+.buttons button.big { font-size: 1.25em; padding: 14px 34px; flex-basis: 100%; background: #e8b528; }
+.buttons button.big.focus { background: #f3c637; }
+.buttons button:disabled { opacity: 0.45; cursor: default; background: #dfe6ec; }
+.card .score { font-size: 28px; font-weight: 800; margin: 6px 0; }
+.card .key { display: inline-block; min-width: 1.4em; padding: 1px 6px; border-radius: 5px; background: #23303b; color: #fff; font-size: 0.85em; font-weight: 700; }
+.card .toggle { color: #5b6772; font-weight: 600; }
+.card .powers { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 10px 0 0; }
+.card .power { background: #fff; border: 2px solid #dfe6ec; border-radius: 12px; padding: 10px; text-align: center; position: relative; }
+.card .power.rare { border-color: #b46ee8; background: linear-gradient(#fbf4ff, #fff); }
+.card .power .icon { font-size: 40px; line-height: 1.2; }
+.card .power .tag { position: absolute; top: 6px; right: 8px; font-size: 11px; font-weight: 800; color: #8a3fc4; text-transform: uppercase; letter-spacing: 1px; }
+.card .power p { font-size: 14px; color: #5b6772; margin: 4px 0 0; }
+.buttons button.rare { background: #e3c8f7; }
+.buttons button.rare.focus { background: #c993f0; }
+.card p.score { font-size: 40px; font-weight: 900; margin: 4px 0; }
+
+/* the Chapters map */
+.card.map-card { width: min(900px, calc(96vw / var(--ui, 1))); padding: 18px 20px; }
+.map { position: relative; width: min(100%, calc((90vh / var(--ui, 1) - 200px) * 2.4)); margin: 0 auto; aspect-ratio: 2.4; border-radius: 12px; overflow: hidden; box-shadow: inset 0 0 0 2px #b9a77a; }
+.map-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.map-pins { position: absolute; inset: 0; }
+.map-pins .pin { position: absolute; transform: translate(-50%, -50%); width: 44px; height: 44px; padding: 0; border-radius: 50%; background: #f7f1de; border: 3px solid #fff; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35); overflow: visible; }
+.map-pins .pin .pin-pic { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; border-radius: 50%; overflow: hidden; font-size: 16px; }
+.map-pins .pin .pin-pic img { width: 100%; height: 100%; object-fit: cover; }
+.map-pins .pin .pin-num { position: absolute; right: -6px; bottom: -6px; min-width: 18px; height: 18px; line-height: 18px; border-radius: 9px; background: #23303b; color: #fff; font-size: 11px; }
+.map-pins .pin.locked { filter: grayscale(1); opacity: 0.75; }
+.map-pins .pin.here { outline: 3px solid #e8b528; outline-offset: 2px; z-index: 2; transform: translate(-50%, -50%) scale(1.15); }
+.map-info { display: flex; gap: 14px; align-items: center; margin-top: 12px; text-align: left; min-height: 100px; }
+.map-info .postcard { width: 160px; height: 100px; border-radius: 6px; border: 4px solid #fff; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3); transform: rotate(-2deg); flex: none; }
+.map-info .postcard.locked { filter: grayscale(1) brightness(0.8); }
+.map-info h3 { margin: 0; }
+.map-info .sub { margin: 2px 0 4px; }
+@media (max-height: 520px) { .map-pins .pin { width: 34px; height: 34px; } .map { width: min(100%, calc((96vh / var(--ui, 1) - 130px) * 2.4)); } .map-info .postcard { display: none; } .map-info { min-height: 0; margin: 4px auto 0; max-width: 640px; } .map-info .sub { display: none; } .card.map-card .buttons { margin-top: 6px; } .card.map-card .buttons button { padding: 6px 16px; } .card.map-card { padding: 10px 14px; } .card.map-card h2 { display: none; } }
+
+/* the scoreboard and signing in */
+.card table.board td:nth-child(3), .card table.board th:nth-child(3) { text-align: right; }
+.card table.board tr.me td { font-weight: 700; background: #f6e7b4; }
+.card .board-wrap { min-height: 60px; }
+.buttons button.on { background: #23303b; color: #fff; }
+.card .fields { display: flex; flex-direction: column; gap: 8px; max-width: 300px; margin: 12px auto 4px; }
+.card .fields input { font: inherit; padding: 10px 12px; border-radius: 10px; border: 2px solid #c9d3db; background: #fff; color: #23303b; }
+.card .fields input:focus { outline: none; border-color: #e8b528; }
+.card .msg { min-height: 1.4em; }
+.card.choice .buttons.grid { grid-template-columns: repeat(3, 1fr); }
+.card.choice .buttons.grid button:last-child { grid-column: auto; justify-self: stretch; min-width: 0; }
+
+/* the title menu and the save slots: one column of buttons, all the same width */
+.card.title .buttons, .card.controls .buttons { flex-direction: column; flex-wrap: nowrap; align-items: stretch; width: min(320px, 100%); margin: 16px auto 0; }
+.card.title .buttons button.big { flex-basis: auto; }
+.card .tagline { font-size: 22px; font-weight: 800; letter-spacing: 1px; color: #3d4b57; margin: 0 0 6px; }
+.buttons button.slot { display: flex; flex-direction: column; gap: 2px; padding: 10px 18px; }
+.buttons button.slot .slot-where { font-weight: 500; font-size: 0.85em; color: #5b6772; }
+.buttons button.slot.armed { background: #ffb3a8; }
+/* Jeremy's Journey: the map, then the chapter on the left and the way on at the bottom right */
+.card.map-card { display: grid; grid-template-columns: 1fr auto; align-items: end; column-gap: 16px; }
+.card.map-card .card-body { display: contents; }
+.card.map-card .card-head, .card.map-card .map { grid-column: 1 / -1; }
+.card.map-card .map { width: min(100%, calc((90vh / var(--ui, 1) - 250px) * 2.4)); }
+.card.map-card .buttons { flex-wrap: nowrap; justify-content: flex-end; margin-top: 12px; max-height: none; }
+.card.map-card .buttons button.big { flex-basis: auto; padding: 12px 24px; font-size: 1.1em; }
+/* a card: its title fixed at the top, its buttons at the bottom, the middle scrolling */
+.card-head, .card > .buttons { flex: none; }
+.card-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden; margin: 0 -12px; padding: 0 12px; scrollbar-width: thin; scrollbar-color: rgba(35, 48, 59, 0.25) transparent; }
+.card-body::-webkit-scrollbar { width: 8px; }
+.card-body::-webkit-scrollbar-track { background: transparent; }
+.card-body::-webkit-scrollbar-thumb { background: rgba(35, 48, 59, 0.22); border-radius: 4px; }
+.card-body::-webkit-scrollbar-thumb:hover { background: rgba(35, 48, 59, 0.4); }
+.card > .buttons { overflow-y: auto; max-height: 50%; padding: 4px; margin-left: -4px; margin-right: -4px; scrollbar-width: thin; scrollbar-color: rgba(35, 48, 59, 0.25) transparent; }
+/* the touch controls */
+.touch { position: absolute; inset: 0; pointer-events: none; user-select: none; -webkit-user-select: none; touch-action: none; }
+.touch.hidden { display: none; }
+.touch > * { pointer-events: auto; touch-action: none; position: absolute; }
+.tc-stick { left: 4vmin; bottom: 5vmin; width: 30vmin; height: 30vmin; border-radius: 50%; background: rgba(255, 255, 255, 0.16); border: 2px solid rgba(255, 255, 255, 0.35); }
+.tc-knob { position: absolute; left: 30%; top: 30%; width: 40%; height: 40%; border-radius: 50%; background: rgba(255, 255, 255, 0.55); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25); pointer-events: none; }
+.tc-btn { font: 700 4vmin system-ui, sans-serif; color: #23303b; border: 2px solid rgba(255, 255, 255, 0.6); background: rgba(255, 255, 255, 0.45); border-radius: 50%; padding: 0; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2); }
+.tc-btn.down { background: rgba(232, 181, 40, 0.85); }
+.tc-btn.off { opacity: 0.25; }
+.tc-jump { right: 5vmin; bottom: 6vmin; width: 22vmin; height: 22vmin; font-size: 5vmin; background: rgba(232, 181, 40, 0.55); }
+.tc-use { right: 29vmin; bottom: 5vmin; width: 14vmin; height: 14vmin; }
+.tc-cycle { right: 29vmin; bottom: 21vmin; width: 10vmin; height: 10vmin; }
+.tc-look { right: 8vmin; bottom: 31vmin; width: 11vmin; height: 11vmin; }
+.tc-walk { bottom: 37vmin; width: 11vmin; height: 11vmin; border-radius: 30%; }
+.tc-walkl { left: 4vmin; }
+.tc-walkr { left: 23vmin; }
+.tc-pause { right: 3vmin; top: 22vmin; width: 10vmin; height: 10vmin; border-radius: 30%; font-size: 3.5vmin; }
+.card.controls .buttons button.ctl { display: flex; justify-content: space-between; align-items: center; gap: 12px; text-align: left; }
+.card.controls .buttons button.ctl .key { min-width: 3em; text-align: center; }
+.card > .buttons.list { flex: 1 1 auto; max-height: none; min-height: 0; margin-top: 8px; justify-content: flex-start; }
+.card.controls .card-body { flex: none; }
+.card.controls .card-body .sub { margin-bottom: 0; }
+.card.controls .buttons:not(.list) { flex-direction: row; margin-top: 10px; }
+.card.title .buttons.list { margin-bottom: 0; }
+.card.title .buttons.list + .buttons { margin-top: 10px; }
+.card.controls .buttons:not(.list) button { flex: 1; }
+@media (max-height: 520px) {
+  .logo-wrap svg { width: min(280px, calc(60vw / var(--ui, 1))); }
+  .card .tagline { font-size: 17px; margin: 0; }
+  .card.title .buttons, .card.controls .buttons { gap: 6px; margin-top: 8px; }
+  .card.title .buttons button, .card.controls .buttons button { padding: 7px 18px; }
+  .card.title, .card.controls { padding: 14px 22px; }
+  .card.title h2, .card.controls h2 { font-size: 22px; margin-bottom: 4px; }
+  .card.controls .card-body .sub { font-size: 14px; }
+}

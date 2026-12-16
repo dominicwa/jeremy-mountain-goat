@@ -131,6 +131,8 @@ There are three save slots. Start Game begins a journey in an empty one, and Con
 
 Settings turn the gore, the screen shake, the sound and the music on and off, and set the music's volume. Gore starts off.
 
+**Bomb Pulls** (a setting, off to start with): curl right up with your nose to the ground and Jeremy dives faster and faster until his head glows orange and sparks fly. Turn him back up just before the wind swirl ends and the heat becomes a rocket: BOMB PULL, 1,000 points. Leave it too late and there's only a crater.
+
 Every number that shapes the levels, Jeremy's jumping and gliding, and the camera is in a Tuning panel too: press the <kbd>\`</kbd> key, or add `?dev` to the address. The easiest level (Alps, level 1) and the hardest (Everest, level 8) each have a tab, and every level between is a blend of the two. Tuning is saved in the browser.
 
 ### Play Tips

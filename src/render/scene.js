@@ -310,7 +310,8 @@ export function createScene(T, theme = PLAIN) {
     if (info.banner) {
       const B = info.banner, pulse = 1 + 0.08 * Math.sin((info.t || 0) * 12) + (B.pop || 0) * 0.25;
       const U = info.u || 1, by = 18 * U + Math.min(50 * U, H * 0.09) + s * 1.7; // under the course map
-      ctx.save(); ctx.translate(W / 2, by); ctx.scale(pulse, pulse);
+      const jit = B.shudder ? s * 0.25 * Math.max(0.3, B.alpha ?? 1) : 0; // shuddering as he fires off
+      ctx.save(); ctx.translate(W / 2 + (Math.random() - 0.5) * jit, by + (Math.random() - 0.5) * jit); ctx.scale(pulse, pulse);
       ctx.textAlign = 'center'; ctx.globalAlpha = B.alpha ?? 1;
       ctx.font = `900 ${s * 1.5}px system-ui, sans-serif`;
       const line = `${B.text} ${B.pts.toLocaleString()}${B.mult > 1 ? ` ×${B.mult}` : ''}`;

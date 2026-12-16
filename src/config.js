@@ -110,6 +110,27 @@ export const GOAT = {
   tumbleGiveUp: 3, // seconds rocking about on a slope before he gets up anyway
 };
 
+/** Bomb Pulls (a setting, off unless a player or a Pilot Server's port turns it on): curled up
+ *  and nose down, he dives faster and faster and glows hot; pull up out of a wind swirl just in
+ *  time and he rockets off; hit the ground like that and there's only a crater left. */
+export const BOMB = {
+  tuck: 0.85, // how curled up he has to be
+  cone: 40, // and his nose within this many degrees of straight down
+  accel: 2600, // then he speeds up this much a second, along his nose
+  hot: 1700, // the speed at which he glows white hot
+  pullHeat: 0.5, // hot enough to pull (of 1)
+  wind: 350, // wind this strong is a wind swirl
+  window: 0.35, // seconds after he leaves a swirl that a pull still counts
+  pullTime: 1.1, // seconds he has, once he pulls, to get his nose pointing up
+  swing: 9, // pulling out, how quickly his speed swings round to where his nose points
+  pullDrag: 0.6, // and how much of it he loses
+  up: 35, // his nose within this many degrees of straight up fires the rocket
+  boost: 2300, // and off he goes at this speed
+  burn: 1.4, // seconds of rocket
+  crater: 0.55, // hitting the rock this hot leaves a crater
+  score: 1000, // a Bomb Pull's points
+};
+
 /** Points, lives and power-ups. */
 export const SCORE = {
   landing: 100, // landing on a top he hasn't stood on yet

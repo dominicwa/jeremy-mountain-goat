@@ -212,6 +212,12 @@ export function createFx(T, opts = {}) {
     milk(x, y, vx, vy) { for (let i = 0; i < 5; i++) add({ kind: 'milk', x, y, vx: vx * rand(0.85, 1.15) + rand(-12, 12), vy: vy * rand(0.85, 1.15) + rand(-12, 12), life: 2, t: 0, size: rand(1.8, 3), color: '#fbfdff' }); },
     note(x, y) { add({ kind: 'note', x, y, vx: rand(-40, 40), vy: 30, life: rand(1.5, 2.5), t: 0, size: 1, color: ['#ffe27a', '#ff9ad5', '#9fd8ff', '#bff08f'][Math.floor(rand(0, 4))], glyph: Math.random() < 0.5 ? '♪' : '♫' }); },
     heart(x, y) { add({ kind: 'note', x, y, vx: rand(-50, 50), vy: rand(30, 70), life: rand(1.5, 2.5), t: 0, size: 1, color: ['#ff5c8a', '#ff8fb1', '#ff3d6e'][Math.floor(rand(0, 3))], glyph: '♥' }); },
+    /** Sparks shed by something hot and fast, flying back along (vx, vy). */
+    heat(x, y, vx, vy, n, k) { for (let i = 0; i < n; i++) add({ kind: 'spark', x: x + rand(-6, 6), y: y + rand(-6, 6), vx: -vx * rand(0.1, 0.35) + rand(-120, 120), vy: -vy * rand(0.1, 0.35) + rand(-120, 120), life: rand(0.2, 0.55), t: 0, size: rand(1.5, 3.2), color: ['#fff3b0', '#ffc24a', '#ff8a1c', '#ff5a14'][Math.floor(rand(0, 4 * k)) % 4] }); },
+    /** Grey smoke, rising and spreading slowly. */
+    smoke(x, y, n, size = 14) { for (let i = 0; i < n; i++) add({ kind: 'puff', x: x + rand(-10, 10), y: y + rand(-4, 4), vx: rand(-25, 25), vy: rand(30, 70), life: rand(1.8, 3.2), t: 0, size: size * rand(0.6, 1.3), color: ['#5c5752', '#77706a', '#3d3935'][Math.floor(rand(0, 3))] }); },
+    /** Wisps of steam. */
+    steam(x, y) { add({ kind: 'puff', x: x + rand(-8, 8), y, vx: rand(-8, 8), vy: rand(35, 60), life: rand(0.8, 1.4), t: 0, size: rand(3, 6), color: '#f4f4f4' }); },
     spark(x, y, n, color) { for (let i = 0; i < n; i++) { const a = rand(0, TAU); add({ kind: 'spark', x, y, vx: Math.cos(a) * rand(40, 140), vy: Math.sin(a) * rand(40, 140), life: rand(0.25, 0.5), t: 0, size: rand(1.5, 2.5), color }); } },
   };
 }

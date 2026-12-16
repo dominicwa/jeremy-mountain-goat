@@ -14,7 +14,7 @@
 import { WALL } from './terrain.js';
 import { birdAt } from './hazards.js';
 import { stepPower, stepHeli, stepRocket, startGolf, cushion, trip, heartLift } from './powers.js';
-import { POWER } from '../config.js';
+import { POWER, BOMB } from '../config.js';
 
 const DEG = Math.PI / 180;
 const TAU = Math.PI * 2;
@@ -55,7 +55,7 @@ export function walkOnto(g, p, x) { g.walkTo = x; g.walkP = p; g.walkT = 0; }
 /** Back on the last ledge he stood on. */
 export function respawn(g, T) {
   const p = g.home || T.start.platform;
-  g.dead = false; g.stranded = false; g.damage = 0; g.s = 0; g.vx = g.vy = 0; g.ladder = null; g.heli = null; g.hung = false; g.golf = null; g.arc = 0;
+  g.dead = false; g.stranded = false; g.damage = 0; g.s = 0; g.vx = g.vy = 0; g.ladder = null; g.heli = null; g.hung = false; g.golf = null; g.arc = 0; g.bomb = null; g.skeleton = null;
   const x = p === T.start.platform ? T.start.x : (p.x0 + p.x1) / 2;
   g.facing = 1; g.aim = 50 * DEG;
   placeOnGround(g, T, x, T.surfaceY(x));
@@ -96,6 +96,7 @@ export function stepGoat(g, inp, T, C, dt, ev) {
   else if (g.state === 'tumble') tumble(g, inp, T, C, dt, ev);
   else if (g.state === 'hang') hang(g, inp, T, C, dt, ev);
   else if (g.state !== 'safe') stepPower(g, inp, T, C, dt, ev);
+  if (g.bomb && g.state !== 'air') g.bomb = null;
   stepHeli(g, dt);
   stepRocket(g, T, C, dt, ev);
   // a full somersault after a poop, still in the air: a Poopy Loopy
@@ -269,6 +270,7 @@ function air(g, inp, T, C, dt, ev) {
     ay -= (ry / sp) * drag * sp * sp;
   }
   g.vx += ax * dt; g.vy += ay * dt;
+  if (g.bombs) bomb(g, tuck, wx, wy, dt, ev);
   g.cx += g.vx * dt; g.cy += g.vy * dt;
   g.th = wrap(g.th + g.om * dt);
   if (g.air) {
@@ -314,6 +316,16 @@ function air(g, inp, T, C, dt, ev) {
     const pen = Math.max(0, T.sample(at[0], at[1])) + 0.5;
     g.cx += nx * pen; g.cy += ny * pen;
     if (vn > 0) { g.vx += nx * vn; g.vy += ny * vn; }
+    return;
+  }
+  if (g.bomb && g.bomb.phase === 'dive' && g.bomb.heat >= BOMB.crater && !(g.notes > 0)) {
+    // a bomb: into the rock so fast there's a crater, and only his skeleton left in it
+    ev.push({ type: 'crater', x: at[0], y: at[1], nx, ny, impact: vn });
+    g.cx = at[0] + nx * 6; g.cy = at[1] + ny * 6; g.vx = g.vy = 0; g.om = 0;
+    g.skeleton = { x: at[0], y: at[1], a: Math.atan2(ny, nx) - Math.PI / 2 };
+    g.bomb = null;
+    toTumble(g, 0, 0, 0, ev, 'crater', C, 0);
+    die(g, ev, 'crater');
     return;
   }
   const safe = C.landSafe * (1 + C.tuckBonus * tuck) * (1 - C.stretchPenalty * str);
@@ -474,6 +486,53 @@ export function knock(g, vx, vy, ev) {
   g.charging = false; g.walkTo = null; g.ladder = null;
   leaveGround(g, vx, vy, ev);
   g.om = -Math.sign(vx) * 5;
+}
+
+// Bomb Pulls (g.bombs, the setting). g.bomb: { phase: 'dive' | 'pull' | 'fire', heat 0 to 1, t,
+// out: seconds since he was last in a wind swirl, swirl: whether the pull began in one }.
+function bomb(g, tuck, wx, wy, dt, ev) {
+  const nx = Math.cos(g.th), ny = Math.sin(g.th);
+  const down = tuck >= BOMB.tuck && ny < -Math.cos(BOMB.cone * DEG);
+  let B = g.bomb;
+  if (!B) {
+    if (!down) return;
+    B = g.bomb = { phase: 'dive', heat: 0, t: 0, out: 9 };
+    ev.push({ type: 'bombDive', x: g.cx, y: g.cy });
+  }
+  B.out = Math.hypot(wx, wy) > BOMB.wind ? 0 : B.out + dt;
+  B.t += dt;
+  const sp = Math.hypot(g.vx, g.vy);
+  if (B.phase === 'dive') {
+    if (down) {
+      g.vx += nx * BOMB.accel * dt; g.vy += ny * BOMB.accel * dt;
+      B.heat = Math.min(1, sp / BOMB.hot);
+    } else if (B.heat >= BOMB.pullHeat) {
+      // out of it, hot: the pull (it only fires if it began in a swirl, or just out of one)
+      B.phase = 'pull'; B.t = 0; B.swirl = B.out <= BOMB.window;
+      ev.push({ type: 'bombPullStart', x: g.cx, y: g.cy, swirl: B.swirl });
+    } else if ((B.heat -= dt * 1.5) <= 0) g.bomb = null;
+  } else if (B.phase === 'pull') {
+    B.heat = Math.max(0.3, B.heat - dt * 0.3);
+    if (B.swirl) {
+      // pulling out of the dive: he turns twice as fast, and his speed swings round with his nose
+      g.th = wrap(g.th + g.om * dt);
+      const k = Math.min(1, dt * BOMB.swing), v = sp * Math.exp(-dt * BOMB.pullDrag);
+      const dx = g.vx / (sp || 1) + (nx - g.vx / (sp || 1)) * k, dy = g.vy / (sp || 1) + (ny - g.vy / (sp || 1)) * k, d = Math.hypot(dx, dy) || 1;
+      g.vx = (dx / d) * v; g.vy = (dy / d) * v;
+    }
+    if (B.swirl && ny > Math.cos(BOMB.up * DEG)) {
+      // nose up: the sparks catch, and he's a rocket
+      const v = Math.max(BOMB.boost, sp);
+      g.vx = nx * v; g.vy = ny * v; g.om = 0;
+      B.phase = 'fire'; B.t = 0;
+      ev.push({ type: 'bombPull', x: g.cx, y: g.cy, pts: BOMB.score });
+    } else if (B.t > BOMB.pullTime) { B.phase = 'cool'; B.t = 0; }
+  } else if (B.phase === 'fire') {
+    // the burn: along his nose, still flying fast
+    const v = Math.max(sp, BOMB.boost * 0.9);
+    g.vx = nx * v; g.vy = ny * v;
+    if (B.t > BOMB.burn) { B.phase = 'cool'; B.t = 0; B.heat = 0.6; ev.push({ type: 'bombBurnt', x: g.cx, y: g.cy }); }
+  } else if ((B.heat -= dt * 0.8) <= 0) g.bomb = null; // cooling off
 }
 
 function die(g, ev, why) {

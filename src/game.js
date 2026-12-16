@@ -1,9 +1,10 @@
 // The game: mounts into a container with start(container), returns { stop }. Runs the
 // simulation at a fixed 120 Hz, follows Jeremy with the camera, turns what happens into
 // sounds, dust, blood and words, and keeps the levels and menus.
-import { TICK, TERRAIN, GOAT, CAMERA, SCORE, UNITS_PER_M, LEVEL_COUNT, levelParams, POWER } from './config.js';
+import { TICK, TERRAIN, GOAT, CAMERA, SCORE, UNITS_PER_M, LEVEL_COUNT, levelParams, POWER, BOMB } from './config.js';
 import { POWERUPS, offer } from './powerups.js';
 import { usePower, canUse, stopLadder } from './sim/powers.js';
+import { drawHeat, drawCrater, drawSkeleton, emit as emitBomb } from './render/bomb.js';
 import { drawPowersBack, drawPowersFront, drawGolf, setPowersLevel } from './render/powers.js';
 import { drawMumPhoto, MUM_PHOTOS } from './render/mum.js';
 import { CHAPTERS, CHAPTER_COUNT, hasHazard } from './chapters.js';
@@ -88,7 +89,7 @@ export function start(container) {
   let finale = null; // the ending, while it plays
   let opening = null, afterOpening = null; // the opening, before a new journey, and what comes after it
   let finished = false; // at the flag: the level waits from then on
-  let time = 0, deadT = 0, deathLine = '', deaths = [];
+  let time = 0, deadT = 0, deathLine = '', deaths = [], craters = []; // craters: { x, y, a, t } where he came down as a bomb
   let stats = null;
   // a run: lives, the score and the power-ups held, carried from level to level until the lives
   // run out. Each level remembers how the run stood when it began, to start it again from.
@@ -140,7 +141,9 @@ export function start(container) {
   function loadSettings() {
     // gore is off unless a Pilot Server's port turns it on (and then he's asked the first time)
     const goreOn = typeof document !== 'undefined' && !!document.querySelector('meta[name="pilot-gore"][content="on"]');
-    const d = { gore: goreOn, shake: true, muted: false, music: true, musicVol: 0.1, musicSet: 2, goreAsked: !goreOn };
+    // Bomb Pulls are off unless the player, or a Pilot Server's port, turns them on
+    const bombOn = typeof document !== 'undefined' && !!document.querySelector('meta[name="pilot-bomb-pulls"][content="on"]');
+    const d = { gore: goreOn, bombPulls: bombOn, shake: true, muted: false, music: true, musicVol: 0.1, musicSet: 2, goreAsked: !goreOn };
     try {
       const s = { ...d, ...JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}') };
       // the music started at 60% at first; it starts quieter now
@@ -171,7 +174,7 @@ export function start(container) {
     goat = createGoat(T);
     body.reset(goat);
     animals = createAnimals(T, (ch.beasts || []).filter(([, from]) => n >= from).map(([k]) => k), T.level.difficulty || 0);
-    time = 0; deaths = [];
+    time = 0; deaths = []; craters = [];
     stats = { top: 0, drop: 0, glide: 0, rolls: 0, jumps: 0, clean: 0 };
     score = 0; streak = 0; saving = false; choices = 0;
     visited = new Set([T.platforms[0]]); // no points for the ledge he starts on
@@ -345,8 +348,9 @@ export function start(container) {
       [`Screen Shake: ${on(settings.shake)}`, flip('shake', 1)],
       [`Sound: ${on(!settings.muted)}`, flip('muted', 2)],
       ...musicItems((i) => showSettings(back, 3 + i)),
-      ['Change Controls', () => showControls(() => showSettings(back, 5))],
-      ['Save Data', () => showSaveData(() => showSettings(back, 6))],
+      [`Bomb Pulls: ${on(settings.bombPulls)}`, flip('bombPulls', 5)],
+      ['Change Controls', () => showControls(() => showSettings(back, 6))],
+      ['Save Data', () => showSaveData(() => showSettings(back, 7))],
       ['Back', back],
     ], { cls: 'title', foot: 1, focus });
   }
@@ -709,13 +713,26 @@ export function start(container) {
         shake(1); input.rumble(1, 500);
         break;
       case 'death':
-        body.kill(Math.max(lastImpact, e.why === 'fall' ? 1250 : 900));
+        if (e.why !== 'crater') body.kill(Math.max(lastImpact, e.why === 'fall' ? 1250 : 900)); // a crater leaves only bones
         audio.bleat('death');
         mode = 'dead'; deadT = 0;
-        deathLine = e.why === 'bear' ? 'Jeremy was eaten by a bear. Should have jumped sooner.' : e.why === 'leopard' ? 'The snow leopard got him. Keep moving!' : DEATH_LINES[Math.floor(Math.random() * DEATH_LINES.length)];
+        deathLine = e.why === 'crater' ? 'Jeremy came down like a meteor. Pull up before the wind runs out!' : e.why === 'bear' ? 'Jeremy was eaten by a bear. Should have jumped sooner.' : e.why === 'leopard' ? 'The snow leopard got him. Keep moving!' : DEATH_LINES[Math.floor(Math.random() * DEATH_LINES.length)];
         deaths.push(goat.cx);
         streak = 0;
         loseLife();
+        break;
+      case 'bombDive': audio.whistle(); break;
+      case 'bombPullStart': if (e.swirl) audio.blip(); break;
+      case 'bombPull':
+        addPoints(e.pts); audio.blastOff(); shake(0.9); input.rumble(1, 700);
+        banner = { text: 'BOMB PULL!', pts: e.pts, mult: 1, col: '#ff8a1c', t: clockT, shudder: true };
+        fx.heat(e.x, e.y, goat.vx, goat.vy, 60, 1);
+        break;
+      case 'crater':
+        audio.boom(); shake(1.2); input.rumble(1, 900);
+        craters.push({ x: e.x, y: e.y, a: Math.atan2(e.ny, e.nx) - Math.PI / 2, t: clockT });
+        fx.smoke(e.x, e.y, 40, 22); fx.heat(e.x, e.y, 0, -900, 80, 1);
+        for (let i = 0; i < 30; i++) fx.puff(e.x, e.y, 1, '#6a5a48', 320, 8);
         break;
       case 'getup': audio.bleat('grunt'); break;
       case 'bird':
@@ -996,6 +1013,7 @@ export function start(container) {
         const ev = [];
         const control = mode === 'play' && goat.state !== 'safe' ? { ...inp, jump: inp.jump && !jumpLock, jumpPressed: pending.jump } : idleInput;
         pending.jump = false;
+        goat.bombs = !!settings.bombPulls;
         stepGoat(goat, control, T, GOAT, TICK, ev);
         if (mode === 'play') stepAnimals(animals, goat, T, TICK, ev, (why) => kill(goat, ev, why), (vx, vy) => knock(goat, vx, vy, ev));
         for (const e of ev) onEvent(e);
@@ -1016,6 +1034,7 @@ export function start(container) {
       if (mode === 'play') progress(dt);
     }
     clockT += dt;
+    emitBomb(fx, goat, craters, clockT, dt);
     // the poopy pill's back: a blip
     const pillReady = clockT >= poopReady;
     if (pillReady && !poopWas && run.inv.includes('poop') && mode === 'play') { audio.blip(); fx.say('Pill Ready!', goat.cx, goat.cy + 50, '#e0b07a', 0.6); }
@@ -1099,7 +1118,10 @@ export function start(container) {
     if (mode === 'play') scene.aim(ctx, sx, sy, z, goat, clockT);
     drawPowersBack(ctx, sx, sy, z, goat, clockT, frameDt);
     drawGolf(ctx, sx, sy, z, goat, H, true);
-    body.draw(ctx, sx, sy, z, goat);
+    for (const c of craters) drawCrater(ctx, sx, sy, z, c, clockT);
+    if (goat.skeleton) drawSkeleton(ctx, sx, sy, z, goat.skeleton, clockT - (craters.length ? craters[craters.length - 1].t : 0));
+    else body.draw(ctx, sx, sy, z, goat);
+    if (goat.bomb && !goat.dead) drawHeat(ctx, sx, sy, z, goat, clockT);
     drawPowersFront(ctx, sx, sy, z, goat, clockT);
     drawGolf(ctx, sx, sy, z, goat, H, false);
     // the poopy pill coming back: a ring by him filling up

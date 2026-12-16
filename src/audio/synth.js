@@ -352,6 +352,25 @@ export function createAudio() {
         for (const m of [1, 2, 1.5]) { tone(t + at, dur, 'sawtooth', f * m, f * m * (dur > 1 ? 0.97 : 1), 0.06 / m, 0.004); tone(t + at, dur, 'triangle', f * m, f * m, 0.08 / m, 0.004); }
       });
     },
+    /** A bomb falling: the long whistle down. */
+    whistle() { if (ctx) { const t = now(); tone(t, 2.2, 'sine', 2200, 700, 0.07, 0.2); tone(t, 2.2, 'sine', 2215, 705, 0.04, 0.2); } },
+    /** A rocket firing: an enormous roar. */
+    blastOff() {
+      if (!ctx) return;
+      const t = now();
+      noise(t, 2.2, 'lowpass', 420, 0.7, 0.9, 0.02, 160);
+      noise(t, 1.6, 'bandpass', 1400, 0.6, 0.35, 0.01, 500);
+      tone(t, 1.8, 'sawtooth', 70, 38, 0.3, 0.02);
+      tone(t, 1.2, 'sine', 55, 30, 0.6, 0.01);
+    },
+    /** Hitting the ground as a bomb: a boom and the rubble. */
+    boom() {
+      if (!ctx) return;
+      const t = now();
+      noise(t, 1.8, 'lowpass', 600, 0.8, 1, 0.003, 60);
+      tone(t, 1.2, 'sine', 90, 25, 0.9, 0.003);
+      noise(t + 0.15, 1.4, 'bandpass', 2400, 1, 0.18, 0.05, 900);
+    },
     /** Ready again: a little blip. */
     blip() { if (ctx) { const t = now(); tone(t, 0.08, 'square', 880, 880, 0.06); tone(t + 0.08, 0.12, 'square', 1320, 1320, 0.06); } },
     fanfare() {

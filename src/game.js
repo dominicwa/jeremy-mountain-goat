@@ -72,6 +72,11 @@ export function start(container) {
   const music = createMusic(audio, SONGS);
   music.setOn(settings.music); music.setVolume(settings.musicVol);
   input.setKeys(settings.keys);
+  // the ending was once remembered for the whole game; now each journey remembers it
+  if (settings.mum) {
+    if (inSlot && !slots.list.some((x) => x && x.won)) { save.won = 1; writeSlots(); }
+    delete settings.mum; storeSettings();
+  }
   // where he's got to: chapter 1 to 8, level 1 to 10; unlocked counts levels from the start
   let chapter = Math.min(CHAPTER_COUNT, Math.floor((save.unlocked - 1) / LEVEL_COUNT) + 1);
   let level = save.unlocked - (chapter - 1) * LEVEL_COUNT;
@@ -101,7 +106,7 @@ export function start(container) {
 
   function blankSave() { return { unlocked: 1, best: {}, scores: {}, run: null, bestRun: 0, mapAt: 0, at: Date.now() }; }
   function readSave(s) {
-    return s && typeof s === 'object' ? { unlocked: Math.max(1, s.unlocked | 0), best: s.best || {}, scores: s.scores || {}, run: s.run && s.run.lives > 0 ? s.run : null, bestRun: s.bestRun | 0, mapAt: s.mapAt | 0, mum: s.mum | 0, at: +s.at || 0 } : null;
+    return s && typeof s === 'object' ? { unlocked: Math.max(1, s.unlocked | 0), best: s.best || {}, scores: s.scores || {}, run: s.run && s.run.lives > 0 ? s.run : null, bestRun: s.bestRun | 0, mapAt: s.mapAt | 0, mum: s.mum | 0, won: s.won | 0, at: +s.at || 0 } : null;
   }
   function loadSlots() {
     try {
@@ -116,6 +121,9 @@ export function start(container) {
     save.run = run;
     if (!inSlot) return; save.at = Date.now();
     slots.list[slots.at] = save;
+    writeSlots();
+  }
+  function writeSlots() {
     try { localStorage.setItem(SAVE_KEY, JSON.stringify({ at: slots.at, slots: slots.list })); } catch { /* no storage */ }
   }
   /** Plays the journey in slot i (a new one if `fresh`). */
@@ -189,7 +197,7 @@ export function start(container) {
   function logo() {
     const d = h('div', { class: 'logo-wrap' }); d.innerHTML = LOGO;
     // he sings along with the title song; once the journey's done, his Mum is with him
-    animateLogo(d, { clock: () => (settings.muted || !settings.musicVol ? null : music.position('intro')), mum: !!settings.mum });
+    animateLogo(d, { clock: () => (settings.muted || !settings.musicVol ? null : music.position('intro')), mum: slots.list.some((x) => x && x.won) });
     return d;
   }
   const where = (c = chapter, n = level) => `${CHAPTERS[c - 1].name} · Level ${n}`;
@@ -358,7 +366,7 @@ export function start(container) {
   function resetSlot(i) {
     slots.list[i] = null;
     if (i === slots.at) { inSlot = false; save = blankSave(); run = newRun(); }
-    try { localStorage.setItem(SAVE_KEY, JSON.stringify({ at: slots.at, slots: slots.list })); } catch { /* no storage */ }
+    writeSlots();
   }
   /** Change Controls: each keyboard control and its key; choose one, then press its new key. */
   function showControls(back, wait = null, note = '') {
@@ -463,15 +471,14 @@ export function start(container) {
   }
   /** The ending: the top of the world, the mist, and someone waiting there. */
   function startFinale() {
+    // this journey's been all the way: his Mum's in the title logo while it's saved
+    if (inSlot) { save.won = 1; store(); }
     menu.hide();
     mode = 'finale';
     finale = createFinale();
   }
   function endFinale() {
     finale = null;
-    // from now on, his Mum is with him in the title logo
-    settings.mum = true;
-    storeSettings();
     showTitle();
   }
   /** Pick one of three power-ups; then carry on with `then`. */
@@ -880,7 +887,7 @@ export function start(container) {
       if (finale.done) endFinale();
       return;
     }
-    if (menu.open) menu.nav(inp);
+    if (menu.open) menu.nav(inp, dt);
     else if ((mode === 'play' || mode === 'dead' || mode === 'stranded') && inp.pausePressed) showPause();
     if ((mode === 'play' || mode === 'dead' || mode === 'stranded') && inp.restartPressed) toPlay(true);
 

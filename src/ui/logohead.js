@@ -234,9 +234,10 @@ export function animateLogo(wrap, { clock = () => null, mum = false } = {}) {
   // SVG's own box so it never makes the card any bigger
   const X0 = 0, Y0 = 0, W = 320, H = 190;
   let raf = 0, sung = -1, lastPos = null;
-  // he doesn't sing every time round: the first time, then every 3 to 10 times (at random)
-  const singing = new Set([0]);
-  let lastSing = 0;
+  // he doesn't sing every time round: not the first time, nor the second, but the third to the
+  // sixth (at random), then every 3 to 10 times
+  let lastSing = 2 + Math.floor(Math.random() * 4);
+  const singing = new Set([lastSing]);
   const sings = (k) => { while (lastSing < k) singing.add(lastSing += 3 + Math.floor(Math.random() * 8)); return singing.has(k); };
   const frame = () => {
     if (!wrap.isConnected) { cancelAnimationFrame(raf); return; }

@@ -15,7 +15,7 @@ export function h(tag, attrs = {}, ...kids) {
 export function createMenu(root) {
   const layer = h('div', { class: 'overlay hidden' });
   root.append(layer);
-  let buttons = [], adjusts = [], focus = 0, open = false, onFocus = null, close = null, back = null;
+  let scrollAcc = 0, buttons = [], adjusts = [], focus = 0, open = false, onFocus = null, close = null, back = null;
   const ended = () => { if (close) { const c = close; close = null; c(); } };
 
   /** items: [label, fn, cls, adjust]; adjust(dir), if given, is what left and right do on
@@ -57,8 +57,17 @@ export function createMenu(root) {
     if (onFocus) onFocus(buttons[focus]);
   }
   /** Gamepad and keyboard navigation, each frame. */
-  function nav(inp) {
+  function nav(inp, dt = 1 / 60) {
     if (!open || !buttons.length) return;
+    // a card whose text is longer than it: the right stick scrolls it, and with only one
+    // button to choose (How to Play), up and down do too
+    const body = layer.querySelector('.card-body');
+    if (body && body.scrollHeight > body.clientHeight + 1) {
+      const y = inp.scrollY || (buttons.length === 1 ? inp.menuY || 0 : 0);
+      scrollAcc -= y * 900 * dt;
+      const px = Math.trunc(scrollAcc);
+      if (px) { body.scrollTop += px; scrollAcc -= px; }
+    }
     const adj = adjusts[focus];
     if (adj && (inp.leftPressed || inp.rightPressed)) { adj(inp.leftPressed ? -1 : 1); return; }
     if (inp.upPressed || inp.leftPressed) setFocus(focus - 1);

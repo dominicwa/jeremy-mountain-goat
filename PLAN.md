@@ -13,11 +13,12 @@
 
 - [x] The title logo's Jeremy turns to the player and sings the title song's bleat, in time with
       its notes; then a smile, a slow blink, a bow, and back to profile. A little different every time,
-      and only now and then (the first time, then every 3 to 10 times round), with the music playing
+      and only now and then (first on the third to sixth time round, then every 3 to 10 times), with the music playing
 - [x] The ending, after Everest: the last climb into the mist, a glimpse of someone, his eyes,
       his Mum, love rays, the photo from his pocket, a hug, the pull-out over their new home and
       the mountains, The End, and a cow. Its own song, building to a climax and fading away
-- [x] After the ending, Mum is behind him in the title logo
+- [x] After the ending, Mum is behind him in the title logo, while a journey that got there is saved
+- [x] How to Play scrolls with a gamepad (the right stick, or the d-pad and left stick)
 - [x] A few spikes have broad tops, to walk along between jumps
 - [x] The poopy pill can go again two seconds later, until the end of the level
 - [x] A power-up that lasts a level, picked on the Level Complete card, lasts the next level (it was lost at once)

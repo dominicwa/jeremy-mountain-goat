@@ -138,6 +138,12 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #7fb0d8; fon
 .card.controls .card-body .sub { margin-bottom: 0; }
 .card.controls .buttons:not(.list) { flex-direction: row; margin-top: 10px; }
 .card.title .buttons.list { margin-bottom: 0; }
+/* the title never scrolls: its buttons sit closer, so Scoreboard and Exit Game fit under the logo */
+.card.title { padding-top: 22px; padding-bottom: 22px; }
+.card.title .card-body { overflow: hidden; }
+.card.title .buttons { gap: 8px; }
+.card.title .buttons button { padding-top: 8px; padding-bottom: 8px; }
+.card.title .buttons button.big { padding-top: 12px; padding-bottom: 12px; }
 .card.title .buttons.list + .buttons { margin-top: 10px; }
 .card.controls .buttons:not(.list) button { flex: 1; }
 @media (max-height: 520px) {
@@ -145,6 +151,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #7fb0d8; fon
   .card .tagline { font-size: 17px; margin: 0; }
   .card.title .buttons, .card.controls .buttons { gap: 6px; margin-top: 8px; }
   .card.title .buttons button, .card.controls .buttons button { padding: 7px 18px; }
+  .card.title .buttons button, .card.title .buttons button.big { padding-top: 5px; padding-bottom: 5px; }
   .card.title, .card.controls { padding: 14px 22px; }
   .card.title h2, .card.controls h2 { font-size: 22px; margin-bottom: 4px; }
   .card.controls .card-body .sub { font-size: 14px; }

@@ -92,7 +92,7 @@ export function createMusic(audio, songs) {
       fb.gain.value = song.echo.feedback; mix.gain.value = song.echo.mix;
       lp.type = 'lowpass'; lp.frequency.value = 2200;
       gain.connect(d); d.connect(lp).connect(fb).connect(d); lp.connect(mix).connect(out); mix.connect(wet);
-      echo = d;
+      echo = [d, fb, lp, mix];
     }
     const tracks = song.tracks.map((tr) => {
       const pan = ctx.createStereoPanner();
@@ -111,7 +111,9 @@ export function createMusic(audio, songs) {
     setTimeout(() => {
       const i = playing.indexOf(pl);
       if (i >= 0) playing.splice(i, 1);
-      setTimeout(() => pl.gain.disconnect(), 6000); // let the reverb and echo die away
+      // let the reverb and echo die away, then take it all apart: the echo's feedback loop would
+      // otherwise keep running, unheard, for as long as the page is open
+      setTimeout(() => { pl.gain.disconnect(); pl.wet.disconnect(); if (pl.echo) for (const n of pl.echo) n.disconnect(); for (const tr of pl.tracks) tr.dest.disconnect(); }, 6000);
     }, secs * 1000 + 100);
   }
 

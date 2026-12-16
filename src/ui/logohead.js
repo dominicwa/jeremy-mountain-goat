@@ -10,7 +10,7 @@
 // and a turn of `a` puts a feature at profile x * cos a + front x * sin a (the shapes as points
 // on a head turning round), with the depth to draw them in order.
 
-const LOOP = 128; // its length in sixteenths
+const LOOP = 368; // its length in sixteenths
 const START = 80; // where the turn starts, in sixteenths (the bleat is at 98)
 const SPAN = 68; // how long it all lasts, from START
 // the bleat's notes, in sixteenths from START: [from, to, how wide, how high a note]

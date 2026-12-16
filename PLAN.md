@@ -26,6 +26,7 @@
       for lives, horns and ears standing out
 - [x] Settings: Save Data, to reset any of the three journeys; Music Volume steps by 10% with left and right
 - [x] Music starts with the first click, tap or key on the title menu
+- [x] The title song has half a minute of quiet mist (drone, slow chords, a breathy flute, a singing bowl, chimes) after the bleat, before the drums come round again
 
 ## v0.4.4: tadpoles and Mum
 

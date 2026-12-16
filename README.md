@@ -5,7 +5,7 @@
 > [!NOTE]
 > This project is currently over 95% AI generated. Mind the drop.
 
-You are Jeremy. A mountain goat. You leap across mountains, glide over canyon winds and try very hard not to break every bone in your body. You're on a journey to find your way back to Mum.
+You are Jeremy. A mountain goat. You leap across mountains, glide over canyon winds and try very hard not to break every bone in your body. You're on a journey to find your way back to your Mum.
 
 ![](docs/gallery/v0.4.5/01-alps-leap.jpg)
 
@@ -192,4 +192,4 @@ The whole game builds to one self-contained HTML file with no runtime dependenci
 
 PRs from anyone or anything go to a fleshy human for review. If they approve them, after a short lie down, changes are merged into `main`. GitHub workflows then build and test it, and if the tests pass (they're mountain goats: they always land), the updated game is published from `dist/` to GitHub Pages.
 
-<p align="center"><img src="docs/mum.jpg" width="240" alt="A photo of Jeremy's Mum in her garden: a grey-bearded old lady goat in a straw hat and pearls, grinning with big teeth and holding flowers"><br><em>Jeremy's Mum, in her garden</em></p>
+<p align="center"><img src="docs/mum.jpg" width="240" alt="A photo of Jeremy's Mum on the edge of a crumbling cliff at sunset: an old lady goat with her hair in a bun, round glasses, a blue cardigan and a pink spotted dress, grinning with big teeth under a green umbrella"><br><em>Jeremy's Mum, on the edge</em></p>

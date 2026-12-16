@@ -159,7 +159,7 @@ npm run package      # dist/jeremy-mountain-goat-<version>.pilot.zip, the game f
 
 ### The Server
 
-Online scoreboards run on the Pilot Server, a separate project: one small Go program that also runs [Biplanes 2026](https://github.com/dominicwa/biplanes-2026)'s online matches. When it serves the game, pilots sign in with the same Pilot Name and Pilot Code as in its other games, and their runs go on its scoreboards: This Week, This Month and All Time. The game comes to it as a package (`npm run package`, and attached to every release). Everywhere else, scores stay in the browser. How it works on the game's side is in [docs/online.md](docs/online.md).
+Online scoreboards run on the Pilot Server, a separate project: one small Go program that also runs [Biplanes 2026](https://github.com/dominicwa/biplanes-2026)'s online matches. When it serves the game, players who log in on its Pilot Arcade (the same account as in its other games) have their runs go on its scoreboards: This Week, This Month and All Time. The game comes to it as a package (`npm run package`, and attached to every release). Everywhere else, scores stay in the browser. How it works on the game's side is in [docs/online.md](docs/online.md).
 
 ### Files
 

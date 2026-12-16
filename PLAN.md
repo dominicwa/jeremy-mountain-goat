@@ -9,6 +9,11 @@
 - [ ] Deeper themes for the later chapters: temple and pyramid tops, rooftops by Tokyo
 - [ ] More power-ups; a ghost of your best run; medals
 
+## v0.4.8: logged in on the Pilot Arcade
+
+- [x] The Pilot Arcade tells the game who's playing (`pilot-player`, `pilot-token` in its page); runs go on the board for them, and a guest's stay in the browser with a note to log in on the arcade
+- [x] No more Sign Out on the Scoreboard, and the session this game kept in the browser is forgotten
+
 ## v0.4.5: the singing logo and the ending
 
 - [x] The title logo's Jeremy turns to the player and sings the title song's bleat, in time with

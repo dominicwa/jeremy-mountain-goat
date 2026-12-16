@@ -88,6 +88,7 @@ export function createAudio() {
     if (shape === 'up') f.exponentialRampToValueAtTime(pitch * 1.25, t + dur);
     else if (shape === 'down') f.exponentialRampToValueAtTime(pitch * 0.7, t + dur);
     else if (shape === 'scream') { f.exponentialRampToValueAtTime(pitch * 1.5, t + dur * 0.25); f.exponentialRampToValueAtTime(pitch * 0.55, t + dur); }
+    else if (shape === 'rise') { f.exponentialRampToValueAtTime(pitch * 1.15, t + dur * 0.6); f.exponentialRampToValueAtTime(pitch * 1.7, t + dur * 0.97); }
     else f.exponentialRampToValueAtTime(pitch * 0.92, t + dur);
     // vibrato and the bleat's tremolo
     const lfo = ctx.createOscillator(); lfo.frequency.value = wobble * (0.9 + Math.random() * 0.2);
@@ -101,8 +102,8 @@ export function createAudio() {
     const f3 = ctx.createBiquadFilter(); f3.type = 'lowpass'; f3.frequency.value = 3200;
     const g = ctx.createGain();
     g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(vol, t + 0.04);
-    g.gain.setValueAtTime(vol, t + dur * 0.7);
+    if (shape === 'rise') { g.gain.exponentialRampToValueAtTime(vol * 0.3, t + 0.05); g.gain.exponentialRampToValueAtTime(vol, t + dur * 0.9); }
+    else { g.gain.exponentialRampToValueAtTime(vol, t + 0.04); g.gain.setValueAtTime(vol, t + dur * 0.7); }
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     const mix = ctx.createGain(); mix.gain.value = 1;
     o.connect(trem);
@@ -324,6 +325,32 @@ export function createAudio() {
       noise(t, 0.9, 'lowpass', 900, 0.8, 0.5, 0.005, 120);
       noise(t + 0.05, 1.2, 'bandpass', 5000, 1.5, 0.12, 0.05, 1800);
       tone(t, 0.5, 'sine', 120, 45, 0.4);
+    },
+    /** Meeeeehhhh-HHHHH!: a long bleat, rising and getting louder (dur seconds). */
+    meh(dur = 2) { if (ctx) { lastBleat = now(); bleat(400 + Math.random() * 40, Math.max(0.6, dur), 0.55, 'rise', 26); } },
+    /** The giant bajo's smack: a whoosh, a wooden thwock and all twelve strings ringing. */
+    smack() {
+      if (!ctx) return;
+      const t = now();
+      noise(t - 0.01, 0.25, 'bandpass', 900, 0.7, 0.35, 0.15, 3000);
+      noise(t + 0.2, 0.12, 'lowpass', 1600, 1, 0.8, 0.001);
+      tone(t + 0.2, 0.25, 'sine', 180, 70, 0.6, 0.001);
+      [98, 147, 196, 247, 294, 392].forEach((f, i) => { tone(t + 0.2 + i * 0.012, 1.6, 'sawtooth', f, f * 0.995, 0.035, 0.002); tone(t + 0.2 + i * 0.012, 1.6, 'triangle', f * 2, f * 2, 0.03, 0.002); });
+    },
+    /** Skidding to a halt: a squeal of hooves on rock. */
+    skid(dur = 0.7) {
+      if (!ctx) return;
+      const t = now();
+      noise(t, dur, 'bandpass', 2600, 6, 0.35, 0.01, 1700);
+      tone(t, dur, 'square', 1500, 1100, 0.04, 0.01);
+    },
+    /** DUN DUN DUNNN on the bajo: crashed. */
+    dunDunDun(delay = 0) {
+      if (!ctx) return;
+      const t = now() + delay;
+      [[0, 147, 0.32], [0.38, 147, 0.32], [0.76, 117, 1.6]].forEach(([at, f, dur]) => {
+        for (const m of [1, 2, 1.5]) { tone(t + at, dur, 'sawtooth', f * m, f * m * (dur > 1 ? 0.97 : 1), 0.06 / m, 0.004); tone(t + at, dur, 'triangle', f * m, f * m, 0.08 / m, 0.004); }
+      });
     },
     /** Ready again: a little blip. */
     blip() { if (ctx) { const t = now(); tone(t, 0.08, 'square', 880, 880, 0.06); tone(t + 0.08, 0.12, 'square', 1320, 1320, 0.06); } },

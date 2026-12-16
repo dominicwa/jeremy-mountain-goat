@@ -63,7 +63,9 @@ export function createBody(T, fx) {
     const P = {};
     const tuck = Math.max(0, -g.s), str = Math.max(0, g.s);
     for (const [n, [x, y]] of Object.entries(SPINE)) P[n] = [x, y];
-    const air = g.state === 'air' || g.state === 'chute' || g.state === 'rocket' || (g.state === 'rescue' && g.hung), hanging = g.state === 'hang', ground = !air && !hanging && g.state !== 'tumble';
+    const air = g.state === 'air' || g.state === 'chute' || g.state === 'rocket' || (g.state === 'rescue' && g.hung), hanging = g.state === 'hang';
+    const G = g.state === 'golf' && g.golf, flail = G && G.phase !== 'swing' && G.phase !== 'screech', skid = G && G.phase === 'screech';
+    const ground = !air && !hanging && g.state !== 'tumble' && !flail;
     // world to his frame, for hooves placed on the rock
     const c = Math.cos(g.th), s = Math.sin(g.th);
     const local = (wx, wy) => { const dx = wx - g.cx, dy = wy - g.cy; return [c * dx + s * dy, (-s * dx + c * dy) * g.facing]; };
@@ -88,6 +90,8 @@ export function createBody(T, fx) {
       // up on his hind legs: his head stays level while his body points up
       P.neck = [18, 2]; P.head = [22, -3]; P.muzzle = [27, -9 + Math.sin(g.time * 8) * 1]; P.tail = [-22, 2 + 3 * Math.sin(g.time * 6)];
     }
+    if (skid) { P.head = [P.head[0] - 4, P.head[1] + 4]; P.muzzle = [P.muzzle[0] - 3, P.muzzle[1] + 6]; P.hip[1] -= 3; }
+    if (flail && G.phase === 'fly') { P.head = [23, 14 + Math.sin(g.time * 30) * 2]; P.muzzle = [30, 16 + Math.sin(g.time * 30) * 2]; }
     // the rainbow coat: he swaggers when he walks, head bobbing, hips rolling, tail wagging
     const swag = ground && g.rainbow && g.state === 'walk' ? 1 : 0;
     if (swag) {
@@ -117,6 +121,7 @@ export function createBody(T, fx) {
         const p = (g.phase + L.off) % 1, duty = 0.65;
         if (p < duty) { hx = base + stride * (0.5 - p / duty); hy = -hd; }
         else { const u = (p - duty) / (1 - duty); hx = base + stride * (u - 0.5); hy = -hd + Math.min(7, 2 + speed * 0.06) * (1 + 0.9 * swag) * Math.sin(Math.PI * u); }
+        if (skid) { hx = base + (L.front ? 9 : 4) + Math.sin(g.time * 40 + LEGS.indexOf(L)) * 1; hy = -hd + (L.front ? 2 : 0); }
         if (g.state === 'wobble' && L.front === (g.edgeDir === g.facing)) {
           const a = g.time * (L.far ? 17 : 21);
           hx = base + (L.front ? 6 : -6) + Math.cos(a) * 5; hy = -hd + 7 + Math.sin(a) * 5;
@@ -138,7 +143,7 @@ export function createBody(T, fx) {
         hx = nx + (sx - nx) * str + (kx - nx) * tuck + far;
         hy = ny + (sy - ny) * str + (ky - ny) * tuck - (L.far ? 1.5 : 0);
       } else {
-        const a = g.time * 15 + LEGS.indexOf(L) * 1.9;
+        const a = g.time * (flail && G.phase === 'fly' ? 38 : 15) + LEGS.indexOf(L) * 1.9;
         hx = (L.front ? 12 : -12) + Math.cos(a) * 7 * (1 - tuck) + far;
         hy = -14 + 6 * tuck + Math.sin(a) * 6 * (1 - tuck);
       }
@@ -549,7 +554,7 @@ export function createBody(T, fx) {
       if (eyes > 0) { ctx.strokeStyle = '#111'; ctx.lineWidth = 0.8; ctx.beginPath(); ctx.moveTo(0.8, 0.4); ctx.lineTo(2.8, 2.4); ctx.moveTo(0.8, 2.4); ctx.lineTo(2.8, 0.4); ctx.stroke(); }
       else { ctx.fillStyle = '#5a0006'; ctx.beginPath(); ctx.arc(1.8, 1.4, 1.6, 0, TAU); ctx.fill(); }
     } else {
-      const scared = g && (g.state === 'tumble' || g.state === 'wobble' || (g.state === 'air' && g.vy < -700));
+      const scared = g && (g.state === 'tumble' || (g.state === 'golf' && g.golf && g.golf.phase !== 'swing') || g.state === 'wobble' || (g.state === 'air' && g.vy < -700));
       ctx.beginPath(); ctx.arc(1.8, 1.4, scared ? 1.35 : 1.0, 0, TAU); ctx.fill();
       if (scared) { ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(1.6, 1.4, 0.75, 0, TAU); ctx.fill(); ctx.fillStyle = '#111'; ctx.beginPath(); ctx.arc(1.7, 1.4, 0.35, 0, TAU); ctx.fill(); }
       else { ctx.fillStyle = 'rgba(255,255,255,0.8)'; ctx.beginPath(); ctx.arc(2.1, 1.8, 0.35, 0, TAU); ctx.fill(); }

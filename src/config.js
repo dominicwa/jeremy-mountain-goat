@@ -189,6 +189,17 @@ export const POWER = {
   hatLift: 2, // the hat: upward wind ×
   buskTime: 5, // seconds of playing the bajo sexto
   notes: 3, // falls the music notes cushion
+  // the giant bajo swing: up and down on a ledge lays the notes out in an arc along the arrow,
+  // and Jump has a giant bajo sexto smack him along it like a golf ball
+  golfArcRate: 0.7, // how fast up and down stretch the arc (the whole range a second, ÷ this)
+  golfSpeed: [300, 1000], // the arc's speed, shortest to furthest
+  golfGravity: 900, // how fast it curves down
+  golfMaxTime: 5, // seconds of arc at most
+  golfHit: 3.6, // seconds from Jump to the smack: it lines up, waggles, swings back, swings
+  golfScreech: 0.7, // seconds of skidding to a halt on a ledge at the arc's end
+  golfScore: 60, // a Musico Bono: points for each metre along the arc
+  golfCrashTime: 1.2, // crashed: seconds before the bajo comes back for him
+  golfScoop: 2.4, // and seconds it takes to carry him back
   // the jar of tadpoles: frog legs and a long tongue, until the end of the level
   drinkTime: 1.6, // seconds of gulping
   frogJump: 2, // jumps launch this much faster (so about four times as high)

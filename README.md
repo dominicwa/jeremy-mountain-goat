@@ -95,7 +95,7 @@ Every 10,000 points, pick one of three (never one he's holding already).
 One time in five, one of them is a rare:
 
 - **Electric Shaver**: off comes his fur (not the beard). His bare pink skin flies like a kite.
-- **Bajo Sexto**: he plays a tune on two legs. A sombrero lifts him twice as hard on the wind, and the music notes cushion three falls.
+- **Bajo Sexto**: he plays a tune on two legs. A sombrero lifts him twice as hard on the wind, and the music notes cushion three falls. Or press up on a ledge to lay the notes out in an arc, and Jump: a giant bajo lines up like a golfer and smacks him along it. Land on a ledge for a Musico Bono; hit the rock and DUN DUN DUN, it carries him back.
 - **Photo of Jeremy's Mum**: he takes a good look at her. There are five photos to collect. Afterwards, love hearts all round, and every wind is a heart wind that carries him up and on. There's no falling through.
 
 ![](docs/screenshots/mum.jpg)

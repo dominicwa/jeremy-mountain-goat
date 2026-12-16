@@ -1,7 +1,8 @@
 // What the power-ups do to Jeremy (src/powerups.js names them). Each that takes over from his
 // usual self is a state of its own, stepped here: 'chute' (drifting down under a parachute),
 // 'rocket' (riding the rainbow rocket), 'ladder' (putting a ladder out to the next ledge and
-// walking across it), 'busk' (playing the bajo sexto) and 'rescue' (a parachute come down in a
+// walking across it), 'busk' (playing the bajo sexto), 'golf' (smacked along the notes' arc by a
+// giant bajo sexto) and 'rescue' (a parachute come down in a
 // canyon: a helicopter flies in, drops a rope and carries him back to the ledge he jumped from). 'safe' is where a parachute or the
 // music notes leave him when he'd otherwise be stranded or dead: the game starts him again from
 // the last ledge without losing a life.
@@ -126,6 +127,7 @@ export function stepPower(g, inp, T, C, dt, ev) {
   else if (g.state === 'rocket') rocket(g, inp, T, C, dt, ev);
   else if (g.state === 'ladder') ladder(g, inp, T, C, dt, ev);
   else if (g.state === 'busk') busk(g, inp, T, C, dt, ev);
+  else if (g.state === 'golf') golf(g, T, C, dt, ev);
   else if (g.state === 'rescue') rescue(g, T, C, dt, ev);
   else if (g.state === 'drink') drink(g, ev);
 }
@@ -556,4 +558,111 @@ function busk(g, inp, T, C, dt, ev) {
     ev.push({ type: 'buskEnd', x: g.x, y: g.y });
   }
   bodyFromGround(g);
+}
+
+// The giant bajo swing. With the notes round him, up and down on a ledge lay them out in an arc
+// along the arrow (g.arc, 0 to 1: the further up, the further it reaches), and Jump, instead of
+// a jump, brings down a giant bajo sexto behind him that lines up like a golfer, waggles, swings
+// right back and smacks him off along the arc exactly. At its end he skids to a halt on a ledge
+// (a Musico Bono), or he hits the rock and the bajo comes back, scoops him up and puts him back
+// where he started. g.golf: { phase: 'swing' | 'fly' | 'screech' | 'crash' | 'scoop', t, path,
+// end, land, from }.
+
+const GOLF_DT = 1 / 60;
+
+/** The arc from where he stands: its points (one every GOLF_DT of flight), where it ends
+ *  ([x, y], or null if it never touches), the ledge it comes down on (or null), and its length. */
+export function golfPath(g, T) {
+  const k = clamp(g.arc || 0, 0, 1), V = POWER.golfSpeed[0] + (POWER.golfSpeed[1] - POWER.golfSpeed[0]) * k;
+  let x = g.cx, y = g.cy, vx = Math.cos(g.aim) * V, vy = Math.sin(g.aim) * V, len = 0;
+  const pts = [[x, y]];
+  for (let t = 0; t < POWER.golfMaxTime; t += GOLF_DT) {
+    vy -= POWER.golfGravity * GOLF_DT;
+    const nx = x + vx * GOLF_DT, ny = y + vy * GOLF_DT;
+    if (!inside(T, nx) || ny < T.gy0) return { pts, end: null, land: null, len };
+    len += Math.hypot(nx - x, ny - y);
+    x = nx; y = ny; pts.push([x, y]);
+    if (pts.length > 6 && T.sample(x, y) > -BODY_R * 0.6) {
+      const gy = vy < 0 ? T.groundAt(x, y + 30, y - 40) : null;
+      const on = typeof gy === 'number' ? T.platformAt(x, gy) : null;
+      return { pts, end: [x, y], land: on ? on.p : null, gy, len };
+    }
+  }
+  return { pts, end: null, land: null, len };
+}
+
+/** Jump with the arc out: the swing begins. */
+export function startGolf(g, T, ev) {
+  const P = golfPath(g, T);
+  g.golf = { phase: 'swing', t: 0, path: P.pts, end: P.end, land: P.land, gy: P.gy, len: P.len, dir: Math.cos(g.aim) >= 0 ? 1 : -1, from: { x: g.x, y: g.y, cx: g.cx, cy: g.cy, home: g.home } };
+  g.state = 'golf'; g.charging = false; g.charge = 0; g.vs = 0; g.walkTo = null;
+  g.notes = Math.max(0, g.notes - 1); g.arc = 0;
+  ev.push({ type: 'golfStart', x: g.x, y: g.y });
+}
+
+function golf(g, T, C, dt, ev) {
+  const G = g.golf;
+  G.t += dt;
+  if (G.phase === 'swing') {
+    bodyFromGround(g);
+    if (G.t >= POWER.golfHit) { G.phase = 'fly'; G.t = 0; g.air = null; ev.push({ type: 'golfHit', x: g.cx, y: g.cy, dur: G.path.length * GOLF_DT }); }
+    return;
+  }
+  if (G.phase === 'fly') {
+    // along the arc exactly, legs going like the clappers
+    const f = G.t / GOLF_DT, i = Math.min(G.path.length - 1, Math.floor(f)), j = Math.min(G.path.length - 1, i + 1), u = f - Math.floor(f);
+    const [ax, ay] = G.path[i], [bx, by] = G.path[j];
+    g.cx = ax + (bx - ax) * u; g.cy = ay + (by - ay) * u;
+    g.vx = (bx - ax) / GOLF_DT; g.vy = (by - ay) / GOLF_DT;
+    g.facing = G.dir; g.th = G.dir > 0 ? Math.atan2(g.vy, g.vx) * 0.4 : Math.PI + Math.atan2(g.vy, -g.vx) * -0.4;
+    if (f < G.path.length - 1) return;
+    if (G.land) {
+      const p = G.land;
+      placeOnGround(g, T, clamp(G.end[0], p.x0 + 6, p.x1 - 6), G.gy);
+      g.state = 'golf'; g.home = p; g.facing = G.dir;
+      G.phase = 'screech'; G.t = 0; G.v = Math.min(260, Math.abs(g.vx) * 0.6 + 60);
+      ev.push({ type: 'golfLand', x: g.x, y: g.y });
+      return;
+    }
+    G.phase = 'crash'; G.t = 0; G.at = [g.cx, g.cy];
+    ev.push({ type: 'golfCrash', x: g.cx, y: g.cy, impact: Math.hypot(g.vx, g.vy) });
+    return;
+  }
+  if (G.phase === 'screech') {
+    // skidding to a halt, never off the end of the ledge
+    const p = G.land;
+    G.v = Math.max(0, G.v - (G.v / POWER.golfScreech + 120) * dt);
+    const nx = clamp(g.x + G.dir * G.v * dt, p.x0 + C.edgeStop, p.x1 - C.edgeStop);
+    const gy = T.groundAt(nx, g.y + 24, g.y - 24);
+    if (typeof gy === 'number') { g.x = nx; g.y = gy; }
+    bodyFromGround(g);
+    if (G.t >= POWER.golfScreech + 0.5) {
+      // dusted himself off: a Musico Bono
+      g.golf = null; g.state = 'stand'; g.vs = 0; g.home = p;
+      g.aim = G.dir > 0 ? Math.min(g.aim, 84 * Math.PI / 180) : Math.max(g.aim, 96 * Math.PI / 180);
+      ev.push({ type: 'musico', x: g.x, y: g.y, p, len: G.len, same: p === G.from.home });
+      if (p.kind === 'finish') ev.push({ type: 'finish' });
+    }
+    return;
+  }
+  if (G.phase === 'crash') {
+    // in a heap where he hit, sliding down a little
+    const fv = T.sample(g.cx, g.cy);
+    if (fv > -BODY_R) { const [nx, ny] = T.normalAt(g.cx, g.cy); g.cx += nx * (fv + BODY_R); g.cy += ny * (fv + BODY_R); }
+    else g.cy -= 60 * dt;
+    if (G.t >= POWER.golfCrashTime) { G.phase = 'scoop'; G.t = 0; G.at = [g.cx, g.cy]; ev.push({ type: 'golfScoop', x: g.cx, y: g.cy }); }
+    return;
+  }
+  if (G.phase === 'scoop') {
+    // carried back on the bajo, up and over to where he started
+    const u = Math.min(1, G.t / POWER.golfScoop), e = u * u * (3 - 2 * u);
+    const [ax, ay] = G.at, F = G.from;
+    g.cx = ax + (F.cx - ax) * e; g.cy = ay + (F.cy - ay) * e + Math.sin(Math.PI * e) * 160;
+    g.facing = G.dir; g.th = G.dir > 0 ? 0 : Math.PI;
+    if (u >= 1) {
+      placeOnGround(g, T, F.x, F.y);
+      g.home = F.home; g.golf = null; g.facing = G.dir;
+      ev.push({ type: 'golfBack', x: g.x, y: g.y });
+    }
+  }
 }

@@ -144,3 +144,40 @@ test('walking onto the last summit finishes the level, once', () => {
   for (let i = 0; i < 120 * 3; i++) { const ev = []; stepGoat(g, idle, T, GOAT, TICK, ev); n += ev.filter((e) => e.type === 'finish').length; }
   assert.equal(n, 1);
 });
+
+test('the giant bajo: smacked along the arc onto a ledge (a Musico Bono), or crashed and carried back', async () => {
+  const { golfPath } = await import('../src/sim/powers.js');
+  const { placeOnGround } = await import('../src/sim/goat.js');
+  const T = level(2, 1);
+  const p = T.platforms[1];
+  const setUp = (arc) => {
+    const g = createGoat(T);
+    placeOnGround(g, T, (p.x0 + p.x1) / 2, p.y); g.home = p;
+    g.notes = 3; g.aim = 40 * Math.PI / 180; g.arc = arc;
+    return g;
+  };
+  const run = (arc, until) => {
+    const g = setUp(arc), seen = new Set();
+    const jump = { ...idle, jump: true, jumpPressed: true };
+    for (let i = 0; i < 120 * 20 && !seen.has(until); i++) {
+      const ev = [];
+      stepGoat(g, i === 0 ? jump : idle, T, GOAT, TICK, ev);
+      for (const e of ev) seen.add(e.type);
+    }
+    return { g, seen };
+  };
+  let land = null, crash = null;
+  for (let a = 0.02; a <= 1; a += 0.02) {
+    const P = golfPath(setUp(a), T);
+    if (P.land && P.land !== p && !land) land = { a, P };
+    if (P.end && !P.land && !crash) crash = { a, P };
+  }
+  assert.ok(land, 'some arc comes down on a ledge');
+  const L = run(land.a, 'musico');
+  for (const t of ['golfStart', 'golfHit', 'golfLand', 'musico']) assert.ok(L.seen.has(t), `no ${t}`);
+  assert.equal(L.g.state, 'stand'); assert.equal(L.g.home, land.P.land); assert.equal(L.g.notes, 2);
+  assert.ok(crash, 'some arc hits the rock');
+  const C = run(crash.a, 'golfBack');
+  for (const t of ['golfHit', 'golfCrash', 'golfScoop', 'golfBack']) assert.ok(C.seen.has(t), `no ${t}`);
+  assert.equal(C.g.state, 'stand'); assert.ok(Math.abs(C.g.x - (p.x0 + p.x1) / 2) < 1, 'back where he started');
+});

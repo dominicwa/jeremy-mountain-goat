@@ -118,3 +118,23 @@ export function iconURL(id) {
   drawIcon(cv.getContext('2d'), id, 80, 80, 150, 0.4);
   return (urls[id] = cv.toDataURL('image/png'));
 }
+
+/** A music note drawn (fonts may not have ♪): one quaver, or two beamed. s: its height in pixels. */
+export function drawNote(ctx, x, y, s, two, fill, edge = 'rgba(30,30,40,0.6)') {
+  const k = s / 16;
+  ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
+  ctx.beginPath();
+  const head = (hx) => { ctx.moveTo(hx + 3.2, 4); ctx.ellipse(hx, 4, 3.2, 2.3, -0.4, 0, Math.PI * 2); };
+  if (two) {
+    head(-5); head(5);
+    ctx.rect(-2.6, -10, 1.6, 14); ctx.rect(7.4, -12, 1.6, 15);
+    ctx.moveTo(-2.6, -10); ctx.lineTo(9, -12.5); ctx.lineTo(9, -9); ctx.lineTo(-2.6, -6.5); ctx.closePath();
+  } else {
+    head(0);
+    ctx.rect(2.4, -11, 1.6, 15);
+    ctx.moveTo(2.4, -11); ctx.quadraticCurveTo(9, -8, 7.5, -1.5); ctx.quadraticCurveTo(7, -6, 4, -6.5); ctx.closePath();
+  }
+  ctx.lineWidth = 2 / k; ctx.strokeStyle = edge; ctx.lineJoin = 'round'; ctx.stroke();
+  ctx.fillStyle = fill; ctx.fill('nonzero');
+  ctx.restore();
+}

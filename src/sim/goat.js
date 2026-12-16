@@ -13,7 +13,7 @@
 // pushed onto `ev` as { type, … }; nothing here touches the screen or the speakers.
 import { WALL } from './terrain.js';
 import { birdAt } from './hazards.js';
-import { stepPower, stepHeli, stepRocket, cushion, trip, heartLift } from './powers.js';
+import { stepPower, stepHeli, stepRocket, startGolf, cushion, trip, heartLift } from './powers.js';
 import { POWER } from '../config.js';
 
 const DEG = Math.PI / 180;
@@ -55,7 +55,7 @@ export function walkOnto(g, p, x) { g.walkTo = x; g.walkP = p; g.walkT = 0; }
 /** Back on the last ledge he stood on. */
 export function respawn(g, T) {
   const p = g.home || T.start.platform;
-  g.dead = false; g.stranded = false; g.damage = 0; g.s = 0; g.vx = g.vy = 0; g.ladder = null; g.heli = null; g.hung = false;
+  g.dead = false; g.stranded = false; g.damage = 0; g.s = 0; g.vx = g.vy = 0; g.ladder = null; g.heli = null; g.hung = false; g.golf = null; g.arc = 0;
   const x = p === T.start.platform ? T.start.x : (p.x0 + p.x1) / 2;
   g.facing = 1; g.aim = 50 * DEG;
   placeOnGround(g, T, x, T.surfaceY(x));
@@ -131,6 +131,13 @@ function ground(g, inp, T, C, dt, ev) {
     if (Math.abs(inp.sx) > 0.12) g.aim = clamp(g.aim - inp.sx * C.aimRate * DEG * dt, 6 * DEG, 174 * DEG);
     const face = g.aim < Math.PI / 2 - 0.02 ? 1 : g.aim > Math.PI / 2 + 0.02 ? -1 : g.facing;
     if (face !== g.facing) { g.facing = face; ev.push({ type: 'turn' }); }
+    // the bajo's notes: up and down lay them out in an arc along the arrow; Jump, and the bajo swings
+    if (g.notes > 0 && !g.charging) {
+      const was = g.arc || 0;
+      g.arc = clamp(was + inp.sy * dt / POWER.golfArcRate, 0, 1);
+      if ((g.arc > 0) !== (was > 0)) ev.push({ type: g.arc > 0 ? 'arcOut' : 'arcIn', x: g.cx, y: g.cy });
+      if (g.arc > 0 && inp.jumpPressed) { startGolf(g, T, ev); return; }
+    } else if (!(g.notes > 0)) g.arc = 0;
     if (inp.jumpPressed && !g.charging) { g.charging = true; g.charge = 0; ev.push({ type: 'charge' }); }
     if (g.charging) {
       g.charge = Math.min(1, g.charge + dt / C.chargeTime);

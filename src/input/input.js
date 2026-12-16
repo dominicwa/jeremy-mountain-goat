@@ -15,8 +15,8 @@ const DEAD = 0.18;
 export const ACTIONS = [
   ['left', 'Aim Left / Turn Left', 'ArrowLeft', 'Left stick ←'],
   ['right', 'Aim Right / Turn Right', 'ArrowRight', 'Left stick →'],
-  ['up', 'Open Legs (in the air)', 'ArrowUp', 'Left stick ↑'],
-  ['down', 'Curl Up (in the air)', 'ArrowDown', 'Left stick ↓'],
+  ['up', 'Open Legs (in the air) / Note Arc Out', 'ArrowUp', 'Left stick ↑'],
+  ['down', 'Curl Up (in the air) / Note Arc In', 'ArrowDown', 'Left stick ↓'],
   ['jump', 'Jump (hold for power)', 'Space', 'A'],
   ['walkL', 'Walk Left Along a Ledge', 'KeyA', 'LT'],
   ['walkR', 'Walk Right Along a Ledge', 'KeyD', 'RT'],

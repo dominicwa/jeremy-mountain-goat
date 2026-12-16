@@ -4,6 +4,7 @@
 import { HORN } from './art.js';
 import { hornPath } from './body.js';
 
+import { drawNote } from './icons.js';
 const TAU = Math.PI * 2;
 const rand = (a, b) => a + (b - a) * Math.random();
 
@@ -164,7 +165,7 @@ export function createFx(T, opts = {}) {
       } else if (p.kind === 'note') {
         ctx.globalAlpha = Math.min(1, k * 2); ctx.fillStyle = p.color;
         ctx.font = `700 ${Math.max(10, 16 * z)}px system-ui, sans-serif`; ctx.textAlign = 'center';
-        ctx.fillText(p.glyph, X, Y);
+        if (p.glyph === '♥') ctx.fillText(p.glyph, X, Y); else drawNote(ctx, X, Y, Math.max(10, 16 * z), p.glyph === '♫', p.color);
       } else if (p.kind === 'poop' || p.kind === 'milk') {
         ctx.globalAlpha = Math.min(1, k * 3); ctx.fillStyle = p.color;
         ctx.beginPath(); ctx.arc(X, Y, Math.max(1, p.size * z), 0, TAU); ctx.fill();

@@ -21,7 +21,7 @@ Plans and priorities live in [PLAN.md](PLAN.md).
 | `src/sim/terrain.js` | A level: platforms (the summit, groups of spikes, the finish), canyons between the groups, wind swirls (`gusts`, `windAt`) in the canyons; the rock as a field on a grid (positive inside rock); trees; `sample`, `normalAt`, `groundAt`, `surfaceY`, `platformAt`, `reachable` |
 | `src/sim/goat.js` | Jeremy: standing (aiming, charging, jumping), walking (to safe footing, or along a ledge), teetering at an edge (tap Jump to lean back), hanging off a lip (tap to haul up), flying (opening and curling, turning, gliding, the wind), tumbling; landings, grabs, strandings and deaths |
 | `src/sim/animals.js` | The beasts on each summit (`beasts` in a chapter): bears and leopards charge and maul, cows squirt milk, the rest butt him off |
-| `src/sim/powers.js` | Using power-ups in the simulation: the parachute (and the rescue helicopter, `g.heli`, when it comes down in a canyon), the poopy pill, the rainbow rocket, the ladder (stopped by the player: `ladderZone`, `stopLadder`), the bajo sexto's tune and notes that cushion falls, the jar of tadpoles (`g.frog`: big jumps, wobbly, `trip`), Mum's photo (`g.love`: heart winds, `heartAt`, `heartLift`); `safeReset` |
+| `src/sim/powers.js` | Using power-ups in the simulation: the parachute (and the rescue helicopter, `g.heli`, when it comes down in a canyon), the poopy pill, the rainbow rocket (`g.ride` riding it, `g.rk` flying on without him: loops, the catch for ×2, `stepRocket`, the powder that leaves `g.rainbow`), the ladder (stopped by the player: `ladderZone`, `stopLadder`; each goes out at its own speed), the bajo sexto's tune, notes that cushion falls and the giant bajo swing (`g.arc`, `golfPath`, `g.golf`), the jar of tadpoles (`g.frog`: big jumps, wobbly, `trip`), Mum's photo (`g.love`: heart winds, `heartAt`, `heartLift`); `safeReset` |
 | `src/powerups.js` | The power-ups (core and rare), and `offer`, the three to choose from every `SCORE.powerEvery` points |
 | `src/sim/hazards.js` | Eagles and condors: where each patrols, and where it is at any time (`birdAt`, from the clock alone) |
 | `src/sim/rng.js` | Seeded randomness and 1D and 2D noise |
@@ -29,9 +29,10 @@ Plans and priorities live in [PLAN.md](PLAN.md).
 | `src/input/touch.js` | The touch controls drawn over the game: a stick, Jump, Use, Switch, Look Ahead, walking and Pause |
 | `src/audio/synth.js` | Every sound, synthesised: bleats, hooves, thuds, crunches, splats, wind, the swirls' roar, chimes |
 | `src/audio/music.js` | The music player: reads patterns (a character a sixteenth note), plays them through its synthesised instruments (`INST`) with reverb and echo, crossfades songs (`want(name)`) |
-| `src/audio/songs.js` | The songs as note data: `intro` on the title menu and one per chapter, keyed by the chapter's `id` |
+| `src/audio/songs.js` | The songs as note data: `intro` on the title menu, one per chapter keyed by the chapter's `id`, the opening's, the `finale` and `disco` (a rainbow coat) |
 | `src/render/terrain.js` | The rock, painted pixel by pixel into cached chunks at two levels of detail: each chapter's `stone` (faceted cells lit as planes, cracks, bands, moss, gloss) |
-| `src/render/powers.js` | The power-ups drawn: parachute, rocket and its rainbow, ladder, music notes, the tadpole jar, the hearts around him |
+| `src/render/powers.js` | The power-ups drawn: parachute, rocket and its rainbow, ladder, music notes (round him or in an arc), the giant bajo (`drawGolf`), the tadpole jar, the hearts around him |
+| `src/render/icons.js` | The power-ups' icons, drawn (`drawIcon`; `iconURL` for the choice cards), and `drawNote` |
 | `src/render/mum.js` | The five photos of Jeremy's Mum (`drawMumPhoto`), which `game.js` zooms up to fill the screen |
 | `src/render/finale.js` | The ending, after Everest's last level: a scripted scene in time with the `finale` song (the climb into the mist, Mum, the hug, the pull-out, The End, the cow) |
 | `src/render/opening.js` | The opening, before a new journey: a scripted scene with three songs (`picnic`, `river`, `herd`; `song` says which): the picnic, the butterfly, the river, the cows, growing up, the dream, It Begins… |

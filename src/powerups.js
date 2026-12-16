@@ -17,7 +17,7 @@ export const POWERUPS = {
   tadpoles: { name: 'Jar of Tadpoles', short: 'Tadpoles', blurb: 'He gulps them down: frog legs and a tongue to his knees. Jumps four times as strong, but half the balance, and he trips on that tongue. Until the end of the level.', use: 'held', when: 'ledge', keeps: 'once' },
   shaver: { name: 'Electric Shaver', blurb: 'Off comes his fur (not the beard). His bare pink skin flies like a kite: longer glides and wilder loops. Until the end of the level.', use: 'now', rare: true },
   mum: { name: "Photo of Jeremy's Mum", short: 'Mum', blurb: 'He takes a look at Mum. Love hearts all round, and every wind is a heart wind that carries him up and on: no falling through. Collect all five photos. Until the end of the level.', use: 'held', when: 'any', keeps: 'once', rare: true },
-  bajo: { name: 'Bajo Sexto', blurb: 'He plays a tune on two legs. The hat lifts him twice as hard on the wind, and the notes cushion three falls. Until the end of the level.', use: 'now', rare: true },
+  bajo: { name: 'Bajo Sexto', blurb: 'He plays a tune on two legs. The hat lifts him twice as hard on the wind, and the notes cushion three falls. Or on a ledge, press up to lay the notes out in an arc and Jump: a giant bajo smacks him along it. Until the end of the level.', use: 'held', when: 'ledge', keeps: 'once', rare: true },
 };
 
 export const CORE = Object.keys(POWERUPS).filter((k) => !POWERUPS[k].rare);

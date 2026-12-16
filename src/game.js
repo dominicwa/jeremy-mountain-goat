@@ -4,7 +4,7 @@
 import { TICK, TERRAIN, GOAT, CAMERA, SCORE, UNITS_PER_M, LEVEL_COUNT, levelParams, POWER } from './config.js';
 import { POWERUPS, offer } from './powerups.js';
 import { usePower, canUse, stopLadder } from './sim/powers.js';
-import { drawPowersBack, drawPowersFront } from './render/powers.js';
+import { drawPowersBack, drawPowersFront, drawGolf, setPowersLevel } from './render/powers.js';
 import { drawMumPhoto, MUM_PHOTOS } from './render/mum.js';
 import { CHAPTERS, CHAPTER_COUNT, hasHazard } from './chapters.js';
 import { generate } from './sim/terrain.js';
@@ -166,7 +166,7 @@ export function start(container) {
     scene = createScene(T, ch);
     world = createWorld(T, ch, n);
     fx = createFx(T, { gore: () => (settings.gore ? CAMERA.gore : 0) });
-    body = createBody(T, fx);
+    body = createBody(T, fx); setPowersLevel(T);
     body.onEvent = bodyEvent;
     goat = createGoat(T);
     body.reset(goat);
@@ -754,6 +754,22 @@ export function start(container) {
         { const RB = ['#ff4d4d', '#ff9f1c', '#ffe14d', '#5fdd6b', '#4db8ff', '#9b6bff', '#ff7ad9']; fx.powder(e.x, e.y, RB); for (const c of RB) fx.spark(e.x, e.y, 16, c); }
         break;
       case 'rainbow': audio.chime(); fx.say('Rainbow Coat!', e.x, e.y + 60, '#ffe27a', 1.3); fx.say('Disco Time!', e.x, e.y + 20, '#ff9ad5', 1); break;
+      case 'arcOut': audio.blip(); break;
+      case 'golfStart': audio.bajo(); fx.say('Fore!', e.x, e.y + 70, '#ffe27a', 1.4); break;
+      case 'golfHit': audio.smack(); audio.meh(e.dur + 0.3); shake(0.5); input.rumble(0.8, 250); break;
+      case 'golfLand': audio.skid(POWER.golfScreech); for (let i = 0; i < 6; i++) fx.puff(e.x - goat.facing * i * 6, e.y, 4, '#d8cdb8', 80, 7); break;
+      case 'musico': {
+        if (e.same) { audio.bleat('yay'); break; } // back on his own ledge: no bonus for that
+        const pts = Math.round((e.len / UNITS_PER_M) * POWER.golfScore);
+        addPoints(pts); visited.add(e.p); audio.fanfare();
+        banner = { text: 'Musico Bono!', pts, mult: 1, col: '#ffe27a', t: clockT };
+        fx.say('Musico Bono!', e.x, e.y + 60, '#ffe27a', 1.2);
+        for (let i = 0; i < 8; i++) fx.note(e.x + (Math.random() - 0.5) * 90, e.y + Math.random() * 50);
+        break;
+      }
+      case 'golfCrash': audio.bleat('oof'); audio.thud(Math.min(1400, e.impact)); shake(0.5); audio.dunDunDun(0.25); break;
+      case 'golfScoop': audio.bajo(); break;
+      case 'golfBack': audio.bleat('call'); break;
       case 'poopLoop':
         addPoints(POWER.poopLoop);
         banner = { text: 'Poopy Loopy!', pts: POWER.poopLoop, mult: 1, col: '#c98a4b', t: clockT };
@@ -1082,8 +1098,10 @@ export function start(container) {
     scene.markers(ctx, sx, sy, z, clockT);
     if (mode === 'play') scene.aim(ctx, sx, sy, z, goat, clockT);
     drawPowersBack(ctx, sx, sy, z, goat, clockT, frameDt);
+    drawGolf(ctx, sx, sy, z, goat, H, true);
     body.draw(ctx, sx, sy, z, goat);
     drawPowersFront(ctx, sx, sy, z, goat, clockT);
+    drawGolf(ctx, sx, sy, z, goat, H, false);
     // the poopy pill coming back: a ring by him filling up
     if (run.inv.includes('poop') && poopReady > clockT && !goat.dead) {
       const k = 1 - (poopReady - clockT) / POWER.poopCool, X = sx(goat.cx + goat.facing * -34), Y = sy(goat.cy + 34), r = Math.max(7, 11 * z);

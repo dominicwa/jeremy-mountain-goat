@@ -268,46 +268,16 @@ export function start(container) {
     const names = { week: 'This Week', month: 'This Month', all: 'All Time' };
     const board = h('div', { class: 'board-wrap' }, h('p', { class: 'sub' }, 'Loading…'));
     const items = Object.entries(names).map(([k, l]) => [l, () => showScoreboard(back, k), k === period ? 'on' : false]);
-    items.push(p ? [`Sign Out (${p.name})`, () => { scoreboard.logout(); showScoreboard(back, period); }] : ['Sign In', () => showSignIn(() => showScoreboard(back, period))]);
+    if (p) items.push([`Sign Out (${p.name})`, () => { scoreboard.logout(); showScoreboard(back, period); }]);
     items.push(['Back', back]);
     menu.show([h('h2', {}, `Scoreboard · ${names[period]}`), board,
-      h('p', { class: 'sub' }, p ? `Signed in as ${p.name}. Your runs go on this board.` : 'Sign in with your pilot name and code to put your runs on this board.')],
+      p ? h('p', { class: 'sub' }, `Signed in as ${p.name}. Your runs go on this board.`) : null],
     items, { focus: Object.keys(names).indexOf(period) });
     scoreboard.board(period).then((b) => {
       if (!b.top) { board.replaceChildren(h('p', { class: 'sub' }, 'The scoreboard is unavailable just now.')); return; }
       const rows = [...b.top, ...(b.me ? [b.me] : [])];
       board.replaceChildren(rows.length ? runTable(rows, true) : h('p', { class: 'sub' }, `Nobody's on it yet${period === 'all' ? '' : ' ' + names[period].toLowerCase()}. Be the first!`));
     }).catch(() => board.replaceChildren(h('p', { class: 'sub' }, "Can't reach the server.")));
-  }
-  /** Sign in to the Pilot Server with a pilot name and Pilot Code; then `then(signedIn)`. */
-  function showSignIn(then, note = '') {
-    const name = h('input', { type: 'text', maxlength: '16', placeholder: 'Pilot name', autocomplete: 'username', value: scoreboard.pilot?.name || '' });
-    const code = h('input', { type: 'password', maxlength: '64', placeholder: 'Pilot Code', autocomplete: 'current-password' });
-    const msg = h('p', { class: 'sub msg' }, note);
-    let busy = false;
-    const go = async () => {
-      if (busy) return;
-      busy = true; msg.textContent = 'Signing in…';
-      try {
-        const r = await scoreboard.login(name.value, code.value);
-        const why = {
-          wrong: "That code isn't right for that name.", short: 'A Pilot Code is 4 to 64 characters.', noname: 'Choose a pilot name.',
-          locked: `Too many wrong codes. Try again ${r.until ? 'after ' + new Date(r.until).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'later'}.`,
-          denied: r.text || "You can't sign in here.",
-        }[r.state];
-        if (why) { msg.textContent = why; busy = false; return; }
-        if (r.state === 'new' || r.state === 'ok') { then(true, r.state === 'new' ? `${r.name} is yours now. Keep your code safe.` : `Welcome back, ${r.name}.`); return; }
-        msg.textContent = 'Something went wrong. Try again.';
-      } catch { msg.textContent = "Can't reach the server."; }
-      busy = false;
-    };
-    for (const i of [name, code]) i.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); if (i === name) code.focus(); else go(); } });
-    menu.show([
-      h('h2', {}, 'Sign In'),
-      h('p', { class: 'sub' }, 'Your pilot name and Pilot Code are the same in every game on this server (Biplanes 2026 too). A name nobody has yet becomes yours, with the code you choose.'),
-      h('div', { class: 'fields' }, name, code), msg,
-    ], [['Sign In', go, 'big'], ['Back', () => then(false)]]);
-    setTimeout(() => (name.value ? code : name).focus(), 50);
   }
   function showHelp() {
     menu.show([
@@ -541,6 +511,21 @@ export function start(container) {
         h('span', { class: 'blurb' }, POWERUPS[id].blurb),
       ], take(id), 'power' + (POWERUPS[id].rare ? ' rare' : '')]), { grid: true, cls: 'choice' });
   }
+  /** A photo of how Jeremy ended up, for the game over card: the scene round him, without the HUD. */
+  function finalPhoto() {
+    try {
+      snapping = true;
+      draw({ source: 'keys' });
+      const z = Math.max(W, H * 1.6) / cam.w;
+      const jx = (goat.cx - cam.x) * z + W / 2, jy = (cam.y - goat.cy) * z + H / 2;
+      const ch = Math.min(H * 0.5, W * 0.36), cw = ch * 4 / 3;
+      const x0 = Math.max(0, Math.min(W - cw, jx - cw / 2)), y0 = Math.max(0, Math.min(H - ch, jy - ch * 0.55));
+      const c = document.createElement('canvas');
+      c.width = 480; c.height = 360;
+      c.getContext('2d').drawImage(canvas, x0, y0, cw, ch, 0, 0, c.width, c.height);
+      return c.toDataURL('image/jpeg', 0.85);
+    } catch { return null; } finally { snapping = false; }
+  }
   /** Out of lives (or at the top of the world): the run's over. */
   function gameOver(won = false) {
     const final = run.score, c = chapter, n = level;
@@ -551,11 +536,11 @@ export function start(container) {
     if (!won) save.unlocked = Math.min(save.unlocked, index(c, 1));
     store();
     if (won) return;
+    const pic = finalPhoto();
     mode = 'over';
     const online = h('p', { class: 'sub' }, scoreboard.online && final > 0 ? 'Putting it on the scoreboard…' : '');
     const say = (r) => {
       if (r.ok) online.textContent = `On the scoreboard${r.rank ? `: number ${r.rank} this week` : ''}.`;
-      else if (r.error === 'login') online.textContent = 'Sign in to put it on the scoreboard.';
       else if (r.error === 'version') online.textContent = 'This server runs another version of the game, so it can\'t take this score.';
       else if (r.error === 'soon') online.textContent = 'Too soon after your last run for the scoreboard.';
       else if (r.error && r.error !== 'offline' && r.error !== 'none') online.textContent = "Couldn't put it on the scoreboard.";
@@ -564,23 +549,21 @@ export function start(container) {
     posted.then(say);
     const items = [
       [`Start ${ch.name} Again`, () => { build(chapter, 1); toPlay(); }, 'big'],
-      ["Jeremy's Journey", () => showJourney(showTitle)],
       ['Scoreboard', () => showScoreboard(showTitle)],
-      ['Title', showTitle],
+      ['Back to Main Menu', showTitle],
     ];
     const card = () => [
       h('h2', {}, 'Game Over'),
       h('p', { class: 'sub' }, 'Jeremy is out of lives.'),
-      h('p', { class: 'score' }, final.toLocaleString()),
-      h('p', { class: 'sub' }, final >= save.bestRun ? 'Your best run yet!' : `Your best run: ${save.bestRun.toLocaleString()}`),
-      online,
+      h('div', { class: 'final' },
+        pic ? h('img', { class: 'final-photo', src: pic, alt: 'How Jeremy ended up' }) : null,
+        h('div', {},
+          h('p', { class: 'final-label' }, 'Final Score'),
+          h('p', { class: 'score' }, final.toLocaleString()),
+          h('p', { class: 'sub' }, final >= save.bestRun ? 'Your best run yet!' : `Your best run: ${save.bestRun.toLocaleString()}`),
+          online)),
     ];
-    // not signed in: sign in, and this run goes up after all
-    const signIn = ['Sign In and Post', () => showSignIn((ok, note) => {
-      menu.show(card(), items);
-      if (ok) { online.textContent = note + ' Posting…'; scoreboard.post(final, c, n).then(say); }
-    })];
-    menu.show(card(), scoreboard.online && !scoreboard.pilot && final > 0 ? [items[0], signIn, ...items.slice(1)] : items);
+    menu.show(card(), items, { cls: 'over' });
   }
   // the Tuning panel: the ` key, or ?dev in the address
   try { if (new URLSearchParams(location.search).has('dev')) tuning.toggle(true); } catch { /* no address */ }
@@ -1109,6 +1092,7 @@ export function start(container) {
     }
   }
 
+  let snapping = false; // drawing the game over photo: the scene alone, no HUD or words
   function draw(inp) {
     const z = Math.max(W, H * 1.6) / cam.w;
     const amp = (settings.shake ? CAMERA.shake : 0) * trauma * trauma * Math.min(W, H) * 0.04;
@@ -1143,6 +1127,7 @@ export function start(container) {
     world.front(ctx, sx, sy, z, view, goat.time);
     fx.draw(ctx, sx, sy, z);
     world.overlay(ctx, W, H, frameDt, view);
+    if (snapping) return;
     fx.drawWords(ctx, sx, sy, z, W, U);
     if (mode !== 'title') {
       scene.minimap(ctx, W, H, goat, deaths, U);

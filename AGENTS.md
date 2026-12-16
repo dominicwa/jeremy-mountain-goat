@@ -87,7 +87,7 @@ Plans and priorities live in [PLAN.md](PLAN.md).
 - `README.md` is partly written by hand by the owner. Change only what's needed to keep it
   accurate, keep its voice, and point out README changes in the PR so they get reviewed.
 - Online: the Pilot Server serves the package (`npm run package`) and puts
-  `<meta name="pilot-server">` in the page; the game then offers sign-in and posts runs. Its
+  `<meta name="pilot-server">` in the page; the game then posts runs for a signed-in pilot (signing in is moving to the Pilot Arcade; the game no longer asks). Its
   side lives in the pilot-server repo (`internal/biplanes/solo.go`). Keep the simulation plain
   and deterministic so split-screen and online play can come later.
 - Progress is saved in three slots (`{ at, slots }` under one key), each with one index

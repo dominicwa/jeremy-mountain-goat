@@ -5,7 +5,7 @@
 // dist/<kind>-<version>.pilot.zip, which a server installs (its admin page, Games).
 // Usage: npm run package   (builds the game first)
 import { fileURLToPath } from 'node:url';
-import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, readdirSync } from 'node:fs';
 import { zip } from './ziplib.js';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
@@ -19,11 +19,15 @@ const manifest = {
   // the <meta> the server puts in the page it serves, so the game finds its way back
   serverMeta: 'pilot-server',
   players: 1,
+  // pictures a server's arcade page can use as a background (npm run art draws them in art/)
+  gallery: 'gallery',
 };
 const files = [
   ['manifest.json', Buffer.from(JSON.stringify(manifest, null, 2) + '\n')],
   ['web/index.html', readFileSync(root + 'dist/index.html')],
   ['web/icon.svg', readFileSync(root + 'icons/icon.svg')],
+  ...readdirSync(root + 'art').filter(f => f.endsWith('.webp')).sort()
+    .map(f => ['gallery/' + f, readFileSync(root + 'art/' + f)]),
 ];
 const dir = `dist/games/${kind}/${version}/`;
 for (const [name, data] of files) {

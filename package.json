@@ -1,6 +1,6 @@
 {
   "name": "jeremy-mountain-goat",
-  "version": "0.4.5",
+  "version": "0.4.6",
   "private": true,
   "type": "module",
   "description": "Jeremy, The Mountain Goat: get a mountain goat across a procedurally generated mountain range.",
@@ -12,7 +12,8 @@
     "screenshots": "npm run build && node scripts/logo.js && node scripts/screenshots.js",
     "gallery": "npm run build && node scripts/gallery.js",
     "zip": "npm run build && node scripts/zip.js",
-    "package": "npm run build && node scripts/package.js"
+    "package": "npm run build && node scripts/package.js",
+    "art": "node scripts/art.js"
   },
   "devDependencies": {
     "esbuild": "0.28.2"

@@ -57,9 +57,14 @@ try it) and zipped as `dist/jeremy-mountain-goat-<version>.pilot.zip`, which eve
 attached. A server installs it from that address on its admin page.
 
 ```
-manifest.json   kind jeremy-mountain-goat, title, version, players 1, and the <meta> it gets (pilot-server)
+manifest.json   kind jeremy-mountain-goat, title, version, players 1, the <meta> it gets (pilot-server) and gallery
 web/            the built game (index.html) and its icon, which the server serves
+gallery/        pictures of each chapter's mountains (1920×1080 WebP), for the server's arcade page background
 ```
+
+The gallery's pictures are in `art/`, drawn with the game's own renderer by `npm run art`
+(`scripts/art.js`: Jeremy on a summit in each chapter, with no HUD). Run it again when the
+chapters' look changes, and commit `art/`.
 
 There's no `sim.js` in it, unlike Biplanes 2026's package: with one player and no matches, the
 server doesn't run the game. That also means it can't check a run was played honestly; the

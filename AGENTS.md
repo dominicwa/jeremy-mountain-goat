@@ -97,6 +97,8 @@ Plans and priorities live in [PLAN.md](PLAN.md).
 - Bomb Pulls (`BOMB` in config.js, `bomb` in `src/sim/goat.js`, drawn by `src/render/bomb.js`) are
   a setting, off unless the player turns them on or the page has `<meta name="pilot-bomb-pulls" content="on">`
   (a Pilot Server port's Bomb Pulls setting). The game sets `g.bombs` from it each step.
+- Exit Game (red, on the title menu) shows only when the page has `<meta name="pilot-exit" content="…">`
+  (a Pilot Server port's Exit Game setting); it goes to that address, the Pilot Arcade ("/" if empty).
 
 ## Build and test
 

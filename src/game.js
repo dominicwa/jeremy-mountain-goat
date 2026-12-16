@@ -138,6 +138,8 @@ export function start(container) {
     const c = Math.min(CHAPTER_COUNT, Math.floor((save.unlocked - 1) / LEVEL_COUNT) + 1);
     build(c, save.unlocked - (c - 1) * LEVEL_COUNT);
   }
+  // a Pilot Server port with Exit Game on writes <meta name="pilot-exit" content="the arcade's address">
+  const exitTo = typeof document !== 'undefined' ? document.querySelector('meta[name="pilot-exit"]')?.getAttribute('content') ?? null : null;
   function loadSettings() {
     // gore is off unless a Pilot Server's port turns it on (and then he's asked the first time)
     const goreOn = typeof document !== 'undefined' && !!document.querySelector('meta[name="pilot-gore"][content="on"]');
@@ -217,6 +219,8 @@ export function start(container) {
       ...(scoreboard.online ? [['Scoreboard', () => showScoreboard(showTitle)]] : []),
       ['How to Play', showHelp],
       ['Settings', () => showSettings(showTitle)],
+      // served by a Pilot Server whose port shows it: back to the Pilot Arcade
+      ...(exitTo != null ? [['Exit Game', () => { location.href = exitTo || '/'; }, 'exit']] : []),
     ], { cls: 'title', focus: any ? 1 : 0 });
   }
   /** A new journey, in the first empty slot; with none empty, pick one to start over in. */

@@ -36,6 +36,9 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #7fb0d8; fon
 .card.wide { width: min(680px, calc(94vw / var(--ui, 1))); max-width: none; box-sizing: border-box; }
 .buttons.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
 .buttons.grid button:last-child { grid-column: 1 / -1; justify-self: center; min-width: 140px; }
+/* Exit Game (on a Pilot Server): red, like a power switch */
+.buttons button.exit { background: #e9b4ae; color: #6a1410; }
+.buttons button.exit:hover, .buttons button.exit.focus { background: #d9534a; color: #fff; }
 .buttons button.big { font-size: 1.25em; padding: 14px 34px; flex-basis: 100%; background: #e8b528; }
 .buttons button.big.focus { background: #f3c637; }
 .buttons button:disabled { opacity: 0.45; cursor: default; background: #dfe6ec; }

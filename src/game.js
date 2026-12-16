@@ -387,7 +387,7 @@ export function start(container) {
     return [
       [`Music: ${settings.music ? 'On' : 'Off'}`, () => { settings.music = !settings.music; music.setOn(settings.music); storeSettings(); again(0); }],
       // left and right step it by 10%; choosing it steps up, round from 100% to 0%
-      [`Music Volume: ${Math.round(settings.musicVol * 100)}%`, () => setVol(settings.musicVol >= 0.995 ? 0 : settings.musicVol + 0.1), 'adjust', (d) => setVol(settings.musicVol + d * 0.1)],
+      [['Music Volume: ', h('span', { class: 'val' }, `${Math.round(settings.musicVol * 100)}%`)], () => setVol(settings.musicVol >= 0.995 ? 0 : settings.musicVol + 0.1), 'adjust', (d) => setVol(settings.musicVol + d * 0.1)],
     ];
   }
   function showPause() {

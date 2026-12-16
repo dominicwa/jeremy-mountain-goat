@@ -76,23 +76,48 @@ function drawGoat(ctx, S, P) {
   ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   // up on his hind legs to hug
   ctx.translate(-8, 0); ctx.rotate(-rear * 0.95); ctx.translate(8, 0);
-  const bodyY = -22 + crouch * 6 + fallen * 13 - (S.pant ? Math.sin(ph * 2 + performance.now() / 260) * 0.6 : 0);
-  // the legs: back two behind the body, front two in front
+  const T = S.t || 0;
+  // struggling: on the ground he heaves and kicks, trying to get his legs under him
+  const heave = fallen ? Math.max(0, Math.sin(T * 3.1)) * 2.2 + Math.sin(T * 7.3) * 0.5 : 0;
+  // walking, worn out: the body dips with each step
+  const bob = legs === 'walk' ? Math.abs(Math.sin(ph)) * 1.4 : 0;
+  const bodyY = -18 + crouch * 5 + fallen * 7.5 - heave + bob - (S.pant ? Math.sin(ph * 2 + T * 3.9) * 0.6 : 0);
+  ctx.translate(-4, bodyY); ctx.rotate(fallen ? Math.sin(T * 2.3) * 0.06 - 0.04 : 0); ctx.translate(4, -bodyY);
+  // the legs: back two behind the body, front two in front. Hooves on the ground are placed
+  // and the knee found from them (front knees bend forward, hind hocks back)
+  const L1 = 7.2, L2 = 7.2;
   const leg = (x, front, far) => {
-    let a = 0, bend = 0;
-    if (legs === 'walk') { a = Math.sin(ph + (front ? 0 : Math.PI) + (far ? Math.PI : 0)) * 0.45; bend = Math.max(0, Math.sin(ph + (front ? 0 : Math.PI) + (far ? Math.PI : 0) + 1.5)) * 0.6; }
-    if (legs === 'air') { a = front ? -0.9 : 0.9; bend = 1.2; }
-    if (legs === 'hang') { a = front ? -1.6 + (S.k || 0) * 1.2 : 0.3 - (S.k || 0) * 0.5; bend = 0.4; }
-    if (crouch) { bend = 1.2 * crouch; a = (front ? -0.3 : 0.3) * crouch; }
-    if (fallen) { a = front ? -1.25 : 1.3; bend = 1.6; }
-    if (rear && front) { a = -1.9 * rear + (far ? 0.25 : 0); bend = 0.9 * rear; }
-    const len = 11, hx = x, hy = bodyY + 5;
-    const kx = hx + Math.sin(a) * len * 0.55, ky = hy + Math.cos(a) * len * 0.55;
-    const fa = a - bend * (front ? 1 : -1);
-    const fx = kx + Math.sin(fa) * len * 0.5, fy = ky + Math.cos(fa) * len * 0.5;
+    const hx = x, hy = bodyY + 4;
+    const off = (front ? 0 : Math.PI) + (far ? Math.PI : 0) + (front ? 0 : 0.5);
+    let fx = hx, fy = 0, free = null;
+    if (legs === 'stand') fx = hx + (front ? 1 : -1) + (far ? 1.5 : 0);
+    else if (legs === 'walk') {
+      // a tired, uneven gait: the swing lifts the hoof, the stance drags it back
+      const s = Math.sin(ph + off), lift = Math.max(0, Math.cos(ph + off));
+      fx = hx + s * 4.2 + (far ? 1 : 0); fy = -lift * lift * 3.2;
+    } else if (crouch) fx = hx + (front ? 2.5 : -2.5) * crouch + (far ? 1 : 0);
+    else if (fallen) {
+      // pawing at the ground: each leg reaches, pushes and slips at its own time
+      const w = T * (front ? 4.2 : 3.4) + off * 1.3;
+      fx = hx + (front ? 8 : -7) + Math.sin(w) * 5; fy = -Math.max(0, Math.cos(w)) * 4.5;
+    } else if (legs === 'air') free = [front ? -0.9 : 0.9, 1.2];
+    else if (legs === 'hang') free = [front ? -1.6 + (S.k || 0) * 1.2 : 0.3 - (S.k || 0) * 0.5, 0.4];
+    if (rear) free = front ? [-1.9 * rear + (far ? 0.25 : 0), 0.9 * rear] : null, fx = hx - (far ? 1 : 0), fy = 0;
+    let kx, ky;
+    if (free) {
+      const [a, bend] = free;
+      kx = hx + Math.sin(a) * L1; ky = hy + Math.cos(a) * L1;
+      const fa = a - bend * (front ? 1 : -1);
+      fx = kx + Math.sin(fa) * L2; fy = ky + Math.cos(fa) * L2;
+    } else {
+      let dx = fx - hx, dy = fy - hy, d = Math.hypot(dx, dy);
+      if (d > L1 + L2 - 0.01) { const k = (L1 + L2 - 0.01) / d; dx *= k; dy *= k; d = L1 + L2 - 0.01; fx = hx + dx; fy = hy + dy; }
+      const a = d / 2, hgt = Math.sqrt(Math.max(0, L1 * L1 - a * a)), bulge = front ? 1 : -1;
+      kx = hx + dx / 2 + bulge * (dy / d) * hgt; ky = hy + dy / 2 - bulge * (dx / d) * hgt;
+    }
     ctx.strokeStyle = far ? '#a39a8a' : LEG_COLOUR; ctx.lineWidth = 3.4;
     ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(kx, ky); ctx.lineTo(fx, fy); ctx.stroke();
-    ctx.fillStyle = HORN; ctx.beginPath(); ctx.ellipse(fx, fy, 1.9, 1.3, 0, 0, TAU); ctx.fill();
+    ctx.fillStyle = HORN; ctx.beginPath(); ctx.ellipse(fx, fy - 0.6, 1.9, 1.3, 0, 0, TAU); ctx.fill();
   };
   leg(-15, false, true); leg(5, true, true);
   // the wool
@@ -331,7 +356,7 @@ export function createFinale() {
       if (t > 56) { P.blink = 0.8; P.open = 0; P.smile = 1; }
       const headRot = t > 23 && t < 46.7 ? -0.35 : 0;
       ctx.save(); ctx.translate(sx(J.p[0]), sy(J.p[1])); ctx.scale(z * 1.05, z * 1.05);
-      const eye = drawGoat(ctx, { ...J, headRot }, P);
+      const eye = drawGoat(ctx, { ...J, headRot, t }, P);
       ctx.restore();
       if (t > 43 && t < 62 && Math.random() < 0.12) parts.push({ kind: 'tear', x: J.p[0] + eye[0] * 1.05, y: J.p[1] + eye[1] * 1.05, vx: (Math.random() - 0.3) * 20, vy: -10, g: 300, life: 1, s: 2.4 });
     }

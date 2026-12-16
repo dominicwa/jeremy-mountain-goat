@@ -7,8 +7,8 @@ import { drawHead } from '../render/art.js';
 
 const TAU = Math.PI * 2;
 // the map shows longitudes -180..180 and latitudes N..S (equirectangular)
-const N = 78, S = -76;
-export const PLACES = { alps: [8, 46], rockies: [-116, 51], andes: [-72.5, -13], sahara: [31, 30], zhangjiajie: [112, 27], fuji: [138.7, 35.4], antarctica: [-62, -64], everest: [83, 31] };
+const N = 78, S = -80;
+export const PLACES = { alps: [8, 46], rockies: [-116, 51], andes: [-72.5, -13], sahara: [31, 30], zhangjiajie: [112, 27], fuji: [138.7, 35.4], antarctica: [-62, -58], everest: [83, 31] };
 
 // the land, very roughly: [lon, lat, lon, lat, ...]
 const LAND = [

@@ -36,25 +36,26 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #7fb0d8; fon
 .card.wide { width: min(680px, calc(94vw / var(--ui, 1))); max-width: none; box-sizing: border-box; }
 .buttons.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
 .buttons.grid button:last-child { grid-column: 1 / -1; justify-self: center; min-width: 140px; }
+/* Exit Game (on a Pilot Server): red, like a power switch */
+.buttons button.exit { background: #e9b4ae; color: #6a1410; }
+.buttons button.exit:hover, .buttons button.exit.focus { background: #d9534a; color: #fff; }
 .buttons button.big { font-size: 1.25em; padding: 14px 34px; flex-basis: 100%; background: #e8b528; }
 .buttons button.big.focus { background: #f3c637; }
 .buttons button:disabled { opacity: 0.45; cursor: default; background: #dfe6ec; }
 .card .score { font-size: 28px; font-weight: 800; margin: 6px 0; }
 .card .key { display: inline-block; min-width: 1.4em; padding: 1px 6px; border-radius: 5px; background: #23303b; color: #fff; font-size: 0.85em; font-weight: 700; }
 .card .toggle { color: #5b6772; font-weight: 600; }
-.card .powers { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 10px 0 0; }
-.card .power { background: #fff; border: 2px solid #dfe6ec; border-radius: 12px; padding: 10px; text-align: center; position: relative; }
-.card .power.rare { border-color: #b46ee8; background: linear-gradient(#fbf4ff, #fff); }
-.card .power .icon { font-size: 40px; line-height: 1.2; }
-.card .power .tag { position: absolute; top: 6px; right: 8px; font-size: 11px; font-weight: 800; color: #8a3fc4; text-transform: uppercase; letter-spacing: 1px; }
-.card .power p { font-size: 14px; color: #5b6772; margin: 4px 0 0; }
 .buttons button.rare { background: #e3c8f7; }
 .buttons button.rare.focus { background: #c993f0; }
 .card p.score { font-size: 40px; font-weight: 900; margin: 4px 0; }
 
 /* the Chapters map */
 .card.map-card { width: min(900px, calc(96vw / var(--ui, 1))); padding: 18px 20px; }
-.map { position: relative; width: min(100%, calc((90vh / var(--ui, 1) - 200px) * 2.4)); margin: 0 auto; aspect-ratio: 2.4; border-radius: 12px; overflow: hidden; box-shadow: inset 0 0 0 2px #b9a77a; }
+.stats b.lives { display: flex; gap: 2px; align-items: center; flex-wrap: wrap; }
+.stats b.lives img.life { width: 22px; height: 25px; }
+.card.even > .buttons { flex-wrap: nowrap; }
+.card.even > .buttons button { flex: 1 1 0; }
+.map { position: relative; width: min(100%, calc((78vh / var(--ui, 1) - 230px) * 2.4)); margin: 0 auto; aspect-ratio: 2.4; border-radius: 12px; overflow: hidden; box-shadow: inset 0 0 0 2px #b9a77a; }
 .map-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .map-pins { position: absolute; inset: 0; }
 .map-pins .pin { position: absolute; transform: translate(-50%, -50%); width: 44px; height: 44px; padding: 0; border-radius: 50%; background: #f7f1de; border: 3px solid #fff; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35); overflow: visible; }
@@ -81,6 +82,15 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #7fb0d8; fon
 .card .msg { min-height: 1.4em; }
 .card.choice .buttons.grid { grid-template-columns: repeat(3, 1fr); }
 .card.choice .buttons.grid button:last-child { grid-column: auto; justify-self: stretch; min-width: 0; }
+/* the power-ups to pick from: each card is its button */
+.buttons button.power { display: flex; flex-direction: column; align-items: center; gap: 4px; position: relative; background: #fff; border: 3px solid #dfe6ec; border-radius: 14px; padding: 12px 10px 14px; font-weight: 400; text-align: center; transition: transform 0.12s, border-color 0.12s, box-shadow 0.12s; }
+.buttons button.power .icon { width: 64px; height: 64px; }
+.buttons button.power b { font-weight: 800; font-size: 1.05em; }
+.buttons button.power .blurb { font-size: 14px; color: #5b6772; line-height: 1.35; }
+.buttons button.power .tag { position: absolute; top: 6px; right: 8px; font-size: 11px; font-weight: 800; color: #8a3fc4; text-transform: uppercase; letter-spacing: 1px; }
+.buttons button.power.rare { border-color: #b46ee8; background: linear-gradient(#fbf4ff, #fff); }
+.buttons button.power:hover, .buttons button.power.focus { background: #fff7d9; border-color: #e8b528; outline: 3px solid #23303b; transform: translateY(-3px); box-shadow: 0 6px 16px rgba(0, 0, 0, 0.18); }
+.buttons button.power.rare.focus, .buttons button.power.rare:hover { background: #f3e3ff; border-color: #b46ee8; }
 
 /* the title menu and the save slots: one column of buttons, all the same width */
 .card.title .buttons, .card.controls .buttons { flex-direction: column; flex-wrap: nowrap; align-items: stretch; width: min(320px, 100%); margin: 16px auto 0; }
@@ -139,3 +149,9 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #7fb0d8; fon
   .card.title h2, .card.controls h2 { font-size: 22px; margin-bottom: 4px; }
   .card.controls .card-body .sub { font-size: 14px; }
 }
+/* a setting stepped with left and right: arrows in its padding when chosen, so its width never changes */
+.buttons button.adjust { position: relative; padding-left: 30px; padding-right: 30px; }
+.buttons button.adjust.focus::before, .buttons button.adjust.focus::after { position: absolute; top: 50%; transform: translateY(-50%); opacity: 0.6; }
+.buttons button.adjust.focus::before { content: '\25C2'; left: 12px; }
+.buttons button.adjust.focus::after { content: '\25B8'; right: 12px; }
+.buttons button .val { display: inline-block; min-width: 5ch; text-align: left; font-variant-numeric: tabular-nums; }

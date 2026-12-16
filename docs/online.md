@@ -21,6 +21,11 @@ The server can also put `<meta name="pilot-gore" content="on">` in the page (a p
 setting). Then the gore is on, and the player is asked about it the first time they play.
 Without it, the gore is off and nobody is asked.
 
+Likewise `<meta name="pilot-bomb-pulls" content="on">` (a port's **Bomb Pulls** setting) starts the
+game with Bomb Pulls on, and `<meta name="pilot-exit" content="…">` (its **Exit Game** setting)
+adds a red Exit Game button to the title menu, which goes to that address, relative to the page: the Pilot Arcade
+(the server writes `../../`, from `play/<id>/`; `/` when it's empty).
+
 ## Pilots and runs
 
 - **Pilots.** A name is free until someone reserves it with a **Pilot Code**. It's the same name

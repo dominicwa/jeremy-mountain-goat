@@ -1,10 +1,11 @@
 // The game: mounts into a container with start(container), returns { stop }. Runs the
 // simulation at a fixed 120 Hz, follows Jeremy with the camera, turns what happens into
 // sounds, dust, blood and words, and keeps the levels and menus.
-import { TICK, TERRAIN, GOAT, CAMERA, SCORE, UNITS_PER_M, LEVEL_COUNT, levelParams } from './config.js';
+import { TICK, TERRAIN, GOAT, CAMERA, SCORE, UNITS_PER_M, LEVEL_COUNT, levelParams, POWER, BOMB } from './config.js';
 import { POWERUPS, offer } from './powerups.js';
 import { usePower, canUse, stopLadder } from './sim/powers.js';
-import { drawPowersBack, drawPowersFront } from './render/powers.js';
+import { drawHeat, drawCrater, drawSkeleton, emit as emitBomb } from './render/bomb.js';
+import { drawPowersBack, drawPowersFront, drawGolf, setPowersLevel } from './render/powers.js';
 import { drawMumPhoto, MUM_PHOTOS } from './render/mum.js';
 import { CHAPTERS, CHAPTER_COUNT, hasHazard } from './chapters.js';
 import { generate } from './sim/terrain.js';
@@ -23,6 +24,11 @@ import { createWorld } from './render/world.js';
 import { createMenu, h } from './ui/menu.js';
 import { createTuning, loadTuning } from './ui/tuning.js';
 import { LOGO } from './ui/logo.js';
+import { animateLogo } from './ui/logohead.js';
+import { createFinale } from './render/finale.js';
+import { createOpening } from './render/opening.js';
+import { iconURL } from './render/icons.js';
+import { drawHead } from './render/art.js';
 import { createMap } from './ui/map.js';
 import { uiScale } from './ui/scale.js';
 import { postcard } from './render/postcard.js';
@@ -69,13 +75,21 @@ export function start(container) {
   const music = createMusic(audio, SONGS);
   music.setOn(settings.music); music.setVolume(settings.musicVol);
   input.setKeys(settings.keys);
+  // the ending was once remembered for the whole game; now each journey remembers it
+  if (settings.mum) {
+    if (inSlot && !slots.list.some((x) => x && x.won)) { save.won = 1; writeSlots(); }
+    delete settings.mum; storeSettings();
+  }
   // where he's got to: chapter 1 to 8, level 1 to 10; unlocked counts levels from the start
   let chapter = Math.min(CHAPTER_COUNT, Math.floor((save.unlocked - 1) / LEVEL_COUNT) + 1);
   let level = save.unlocked - (chapter - 1) * LEVEL_COUNT;
   let ch = CHAPTERS[chapter - 1];
   let T, terr, scene, fx, body, goat, world, animals = [];
-  let mode = 'title'; // title, play, pause, dead, stranded, done
-  let time = 0, deadT = 0, deathLine = '', deaths = [];
+  let mode = 'title'; // title, play, pause, dead, stranded, done, finale, opening
+  let finale = null; // the ending, while it plays
+  let opening = null, afterOpening = null; // the opening, before a new journey, and what comes after it
+  let finished = false; // at the flag: the level waits from then on
+  let time = 0, deadT = 0, deathLine = '', deaths = [], craters = []; // craters: { x, y, a, t } where he came down as a bomb
   let stats = null;
   // a run: lives, the score and the power-ups held, carried from level to level until the lives
   // run out. Each level remembers how the run stood when it began, to start it again from.
@@ -96,7 +110,7 @@ export function start(container) {
 
   function blankSave() { return { unlocked: 1, best: {}, scores: {}, run: null, bestRun: 0, mapAt: 0, at: Date.now() }; }
   function readSave(s) {
-    return s && typeof s === 'object' ? { unlocked: Math.max(1, s.unlocked | 0), best: s.best || {}, scores: s.scores || {}, run: s.run && s.run.lives > 0 ? s.run : null, bestRun: s.bestRun | 0, mapAt: s.mapAt | 0, mum: s.mum | 0, at: +s.at || 0 } : null;
+    return s && typeof s === 'object' ? { unlocked: Math.max(1, s.unlocked | 0), best: s.best || {}, scores: s.scores || {}, run: s.run && s.run.lives > 0 ? s.run : null, bestRun: s.bestRun | 0, mapAt: s.mapAt | 0, mum: s.mum | 0, won: s.won | 0, at: +s.at || 0 } : null;
   }
   function loadSlots() {
     try {
@@ -111,6 +125,9 @@ export function start(container) {
     save.run = run;
     if (!inSlot) return; save.at = Date.now();
     slots.list[slots.at] = save;
+    writeSlots();
+  }
+  function writeSlots() {
     try { localStorage.setItem(SAVE_KEY, JSON.stringify({ at: slots.at, slots: slots.list })); } catch { /* no storage */ }
   }
   /** Plays the journey in slot i (a new one if `fresh`). */
@@ -121,10 +138,14 @@ export function start(container) {
     const c = Math.min(CHAPTER_COUNT, Math.floor((save.unlocked - 1) / LEVEL_COUNT) + 1);
     build(c, save.unlocked - (c - 1) * LEVEL_COUNT);
   }
+  // a Pilot Server port with Exit Game on writes <meta name="pilot-exit" content="the arcade's address">
+  const exitTo = typeof document !== 'undefined' ? document.querySelector('meta[name="pilot-exit"]')?.getAttribute('content') ?? null : null;
   function loadSettings() {
     // gore is off unless a Pilot Server's port turns it on (and then he's asked the first time)
     const goreOn = typeof document !== 'undefined' && !!document.querySelector('meta[name="pilot-gore"][content="on"]');
-    const d = { gore: goreOn, shake: true, muted: false, music: true, musicVol: 0.1, musicSet: 2, goreAsked: !goreOn };
+    // Bomb Pulls are off unless the player, or a Pilot Server's port, turns them on
+    const bombOn = typeof document !== 'undefined' && !!document.querySelector('meta[name="pilot-bomb-pulls"][content="on"]');
+    const d = { gore: goreOn, bombPulls: bombOn, shake: true, muted: false, music: true, musicVol: 0.1, musicSet: 2, goreAsked: !goreOn };
     try {
       const s = { ...d, ...JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}') };
       // the music started at 60% at first; it starts quieter now
@@ -139,6 +160,7 @@ export function start(container) {
   const bestScore = (c = chapter, n = level) => save.scores[bestKey(c, n)] || 0;
 
   function build(c = chapter, n = level) {
+    finished = false;
     chapter = c; level = n; ch = CHAPTERS[c - 1];
     const hazards = {};
     for (const k of Object.keys(ch.hazards)) hazards[k] = hasHazard(ch, k, n);
@@ -149,17 +171,25 @@ export function start(container) {
     scene = createScene(T, ch);
     world = createWorld(T, ch, n);
     fx = createFx(T, { gore: () => (settings.gore ? CAMERA.gore : 0) });
-    body = createBody(T, fx);
+    body = createBody(T, fx); setPowersLevel(T);
     body.onEvent = bodyEvent;
     goat = createGoat(T);
     body.reset(goat);
     animals = createAnimals(T, (ch.beasts || []).filter(([, from]) => n >= from).map(([k]) => k), T.level.difficulty || 0);
-    time = 0; deaths = [];
+    time = 0; deaths = []; craters = [];
     stats = { top: 0, drop: 0, glide: 0, rolls: 0, jumps: 0, clean: 0 };
     score = 0; streak = 0; saving = false; choices = 0;
     visited = new Set([T.platforms[0]]); // no points for the ledge he starts on
-    // things that last a level are gone at the start of the next
-    run.inv = run.inv.filter((id) => POWERUPS[id].keeps !== 'stage');
+    // things that last a level are gone at the start of the next, unless they were picked
+    // after the last one ended (on its Level Complete card): those are for this one
+    const fresh = [...(run.carry || [])];
+    run.carry = [];
+    run.inv = run.inv.filter((id) => {
+      if (POWERUPS[id].keeps !== 'stage') return true;
+      const i = fresh.indexOf(id);
+      if (i >= 0) fresh.splice(i, 1);
+      return i >= 0;
+    });
     sel = Math.min(sel, Math.max(0, run.inv.length - 1));
     levelStart = { c, n, score: run.score, next: run.next, inv: [...run.inv] };
     store();
@@ -172,7 +202,12 @@ export function start(container) {
     return h('table', {}, h('tr', {}, h('th', {}, ''), h('th', {}, 'Keyboard'), h('th', {}, 'Gamepad')),
       keyHelp(input.keys).map(([what, k, p]) => h('tr', {}, h('td', {}, what), h('td', {}, h('span', { class: 'key' }, k)), h('td', {}, h('span', { class: 'key' }, p)))));
   }
-  function logo() { const d = h('div', { class: 'logo-wrap' }); d.innerHTML = LOGO; return d; }
+  function logo() {
+    const d = h('div', { class: 'logo-wrap' }); d.innerHTML = LOGO;
+    // he sings along with the title song; once the journey's done, his Mum is with him
+    animateLogo(d, { clock: () => (settings.muted || !settings.musicVol ? null : music.position('intro')), mum: slots.list.some((x) => x && x.won) });
+    return d;
+  }
   const where = (c = chapter, n = level) => `${CHAPTERS[c - 1].name} · Level ${n}`;
   function showTitle() {
     mode = 'title';
@@ -184,6 +219,8 @@ export function start(container) {
       ...(scoreboard.online ? [['Scoreboard', () => showScoreboard(showTitle)]] : []),
       ['How to Play', showHelp],
       ['Settings', () => showSettings(showTitle)],
+      // served by a Pilot Server whose port shows it: back to the Pilot Arcade
+      ...(exitTo != null ? [['Exit Game', () => { location.href = new URL(exitTo || '/', location.href).href; }, 'exit']] : []),
     ], { cls: 'title', focus: any ? 1 : 0 });
   }
   /** A new journey, in the first empty slot; with none empty, pick one to start over in. */
@@ -191,7 +228,7 @@ export function start(container) {
     const i = slots.list.indexOf(null);
     if (i < 0) { showSlots(true); return; }
     useSlot(i, true); store();
-    showJourney(showTitle);
+    startOpening(() => showJourney(showTitle));
   }
   /** The saved journeys: pick one to carry on (or, `fresh`, to start over in). */
   function showSlots(fresh = false, armed = -1) {
@@ -201,7 +238,7 @@ export function start(container) {
       const label = [h('b', {}, `Journey ${i + 1}`), h('span', { class: 'slot-where' }, armed === i ? 'Press Again to Start Over' : where + pts)];
       if (!fresh) return [label, s ? () => { useSlot(i); store(); showJourney(showTitle); } : null, 'slot'];
       // starting over in a slot that has a journey: press twice
-      return [label, !s || armed === i ? () => { useSlot(i, true); store(); showJourney(showTitle); } : () => showSlots(true, i), 'slot' + (armed === i ? ' armed' : '')];
+      return [label, !s || armed === i ? () => { useSlot(i, true); store(); startOpening(() => showJourney(showTitle)); } : () => showSlots(true, i), 'slot' + (armed === i ? ' armed' : '')];
     });
     items.push(['Back', showTitle]);
     menu.show([h('h2', {}, fresh ? 'Start Over in Which Slot?' : 'Continue Your Journey'),
@@ -304,7 +341,7 @@ export function start(container) {
         h('p', {}, `${C.blurb} ${done ? `Levels done: ${done} of ${LEVEL_COUNT}.` : ''}`)));
     const go = paused ? () => toPlay() : () => { audio.init(); abandon(); build(cu, lv); toPlay(); };
     const label = paused || done ? 'Continue Chapter' : cu === 1 ? 'Start the Journey' : 'Start Next Chapter';
-    menu.show([h('h2', {}, "Jeremy's Journey"), map.el, info], [[label, go, 'big'], ['Back', back]], { cls: 'wide map-card', close: map.stop });
+    menu.show([h('h2', {}, "Jeremy's Journey"), map.el, info], [[label, go, 'big'], [back === showTitle ? 'Back to Main Menu' : 'Back', back]], { cls: 'wide map-card', close: map.stop });
     map.start();
   }
   function showSettings(back, focus = 0) {
@@ -315,9 +352,32 @@ export function start(container) {
       [`Screen Shake: ${on(settings.shake)}`, flip('shake', 1)],
       [`Sound: ${on(!settings.muted)}`, flip('muted', 2)],
       ...musicItems((i) => showSettings(back, 3 + i)),
-      ['Change Controls', () => showControls(() => showSettings(back, 5))],
+      [`Bomb Pulls: ${on(settings.bombPulls)}`, flip('bombPulls', 5)],
+      ['Change Controls', () => showControls(() => showSettings(back, 6))],
+      ['Save Data', () => showSaveData(() => showSettings(back, 7))],
       ['Back', back],
     ], { cls: 'title', foot: 1, focus });
+  }
+  /** Save Data: the three journeys, any of which can be wiped (press twice). The one being
+   *  played can't be, while it's being played (Settings from Pause). */
+  function showSaveData(back, armed = -1, focus = 0) {
+    const playing = mode !== 'title' && inSlot ? slots.at : -1;
+    const items = slots.list.map((s, i) => {
+      const where = s ? `${CHAPTERS[Math.min(CHAPTER_COUNT, Math.floor((s.unlocked - 1) / LEVEL_COUNT) + 1) - 1].name} · Level ${(s.unlocked - 1) % LEVEL_COUNT + 1}` : 'Empty';
+      const pts = s && s.run ? ` · ${s.run.score.toLocaleString()} Points` : '';
+      const note = armed === i ? 'Press Again to Reset' : i === playing ? `${where} · Playing Now` : where + pts;
+      const label = [h('b', {}, `Journey ${i + 1}`), h('span', { class: 'slot-where' }, note)];
+      const fn = !s || i === playing ? null : armed === i ? () => { resetSlot(i); showSaveData(back, -1, i); } : () => showSaveData(back, i, i);
+      return [label, fn, 'slot' + (armed === i ? ' armed' : '')];
+    });
+    items.push(['Back', back]);
+    menu.show([h('h2', {}, 'Save Data'), h('p', { class: 'sub' }, 'Reset a journey to wipe its progress, points and best times. This can\'t be undone.')],
+      items, { cls: 'title', focus: Math.max(0, items.slice(0, 3).filter((it) => it[1]).findIndex((it) => it === items[focus])) });
+  }
+  function resetSlot(i) {
+    slots.list[i] = null;
+    if (i === slots.at) { inSlot = false; save = blankSave(); run = newRun(); }
+    writeSlots();
   }
   /** Change Controls: each keyboard control and its key; choose one, then press its new key. */
   function showControls(back, wait = null, note = '') {
@@ -346,13 +406,15 @@ export function start(container) {
   }
   // Music on or off, and its volume, for Settings
   function musicItems(again) {
+    const setVol = (v) => {
+      v = Math.round(Math.min(1, Math.max(0, v)) * 10) / 10;
+      if (v === settings.musicVol) return;
+      settings.musicVol = v; music.setVolume(v); storeSettings(); again(1);
+    };
     return [
       [`Music: ${settings.music ? 'On' : 'Off'}`, () => { settings.music = !settings.music; music.setOn(settings.music); storeSettings(); again(0); }],
-      [`Music Volume: ${Math.round(settings.musicVol * 100)}%`, () => {
-        const steps = [0.1, 0.2, 0.4, 0.6, 0.8, 1];
-        settings.musicVol = steps[(steps.findIndex((v) => v >= settings.musicVol - 0.01) + 1) % steps.length];
-        music.setVolume(settings.musicVol); storeSettings(); again(1);
-      }],
+      // left and right step it by 10%; choosing it steps up, round from 100% to 0%
+      [['Music Volume: ', h('span', { class: 'val' }, `${Math.round(settings.musicVol * 100)}%`)], () => setVol(settings.musicVol >= 0.995 ? 0 : settings.musicVol + 0.1), 'adjust', (d) => setVol(settings.musicVol + d * 0.1)],
     ];
   }
   function showPause() {
@@ -367,6 +429,7 @@ export function start(container) {
   }
   function showDone() {
     mode = 'done';
+    finished = true;
     const tops = T.platforms.length - 1;
     const bonus = Math.max(0, Math.round((SCORE.par * tops - time) * SCORE.timeBonus));
     addPoints(bonus);
@@ -384,9 +447,10 @@ export function start(container) {
     store();
     const m = (u) => `${Math.round(u / UNITS_PER_M)} m`;
     const chapterDone = level === LEVEL_COUNT;
-    const next = () => { if (chapterDone) build(chapter + 1, 1); else build(chapter, level + 1); toPlay(); };
+    const next = () => { build(chapter, level + 1); toPlay(); };
+    const onward = () => showJourney(showTitle);
     menu.show([
-      h('h2', {}, lastLevel ? 'Jeremy is on top of the world!' : chapterDone ? `${ch.name} conquered!` : `Level ${level} done!`),
+      h('h2', {}, lastLevel ? 'Jeremy is on top of the world!' : chapterDone ? `${ch.name} conquered!` : `Level ${level} Complete`),
       h('p', { class: 'sub' }, [isBest ? (prev ? 'A new best time.' : 'Your first time across.') : `Best time: ${clock(prev)}.`, score > prevScore && prevScore ? ' A new high score for this level!' : '', extra ? ' An extra life!' : ''].join('')),
       h('div', { class: 'stats' },
         h('span', {}, 'Time'), h('b', {}, clock(time)),
@@ -398,38 +462,84 @@ export function start(container) {
         h('span', {}, 'Time Bonus'), h('b', {}, bonus),
         h('span', {}, 'This Level'), h('b', {}, score),
         h('span', {}, 'Score'), h('b', { class: 'score' }, run.score),
-        h('span', {}, 'Lives'), h('b', {}, '❤️'.repeat(run.lives))),
+        h('span', {}, 'Lives'), h('b', { class: 'lives' }, ...livesIcons(run.lives))),
     ], [
-      ...(lastLevel ? [] : [[chapterDone ? `On to ${CHAPTERS[chapter].name}` : 'Next Level', () => (choices ? showChoice(next) : next()), 'big']]),
-      ["Jeremy's Journey", () => showJourney(showTitle)],
-    ]);
+      // the end of a chapter: one way on, to the map, where he walks on to the next one
+      ...(lastLevel ? [['Into the Mist…', startFinale, 'big']]
+        : chapterDone ? [[`On to ${CHAPTERS[chapter].name}`, () => (choices ? showChoice(onward) : onward()), 'big']]
+        : [['Next Level', () => (choices ? showChoice(next) : next()), 'big'], ["Back to Jeremy's Journey", () => showJourney(showTitle)]]),
+    ], { cls: 'even' });
     audio.fanfare();
     audio.bleat('yay');
     if (lastLevel) gameOver(true);
+  }
+  /** A little Jeremy for each life, as pictures for a card. */
+  let headPic = null;
+  function livesIcons(n) {
+    if (!headPic) {
+      const cv = document.createElement('canvas'); cv.width = 64; cv.height = 72;
+      drawHead(cv.getContext('2d'), 32, 44, 16);
+      headPic = cv.toDataURL('image/png');
+    }
+    return Array.from({ length: Math.min(n, 9) }, () => h('img', { src: headPic, alt: '', class: 'life' })).concat(n > 9 ? [`×${n}`] : []);
+  }
+  /** The ending: the top of the world, the mist, and someone waiting there. */
+  function startFinale() {
+    // this journey's been all the way: his Mum's in the title logo while it's saved
+    if (inSlot) { save.won = 1; store(); }
+    menu.hide();
+    mode = 'finale';
+    finale = createFinale();
+  }
+  /** The song for what's on screen. */
+  function songNow() { return mode === 'title' ? 'intro' : mode === 'finale' ? 'finale' : mode === 'opening' ? opening.song : goat && goat.rainbow ? 'disco' : ch.id; }
+  /** The opening: a picnic, a butterfly, the river, and the cows. Then `then`. */
+  function startOpening(then) {
+    menu.hide();
+    mode = 'opening';
+    opening = createOpening();
+    afterOpening = then;
+  }
+  function endOpening() {
+    opening = null;
+    mode = 'title';
+    const then = afterOpening; afterOpening = null;
+    if (then) then();
+  }
+  function endFinale() {
+    finale = null;
+    showTitle();
   }
   /** Pick one of three power-ups; then carry on with `then`. */
   function showChoice(then = () => toPlay()) {
     choices = Math.max(0, choices - 1);
     mode = 'choose';
-    const ids = offer(Math.random, SCORE.rareChance, run.lives);
+    const have = [...run.inv, ...pendingNow];
+    if (!finished && goat) { if (goat.shaved) have.push('shaver'); if (goat.hat) have.push('bajo'); }
+    const ids = offer(Math.random, SCORE.rareChance, run.lives, 2, have);
     audio.chime();
     const take = (id) => () => {
       const P = POWERUPS[id];
       if (id === 'life') run.lives = Math.min(SCORE.livesMax, run.lives + 1);
       else if (P.use === 'now') pendingNow.push(id);
-      else { run.inv.push(id); sel = run.inv.length - 1; }
+      else {
+        run.inv.push(id); sel = run.inv.length - 1;
+        if (finished) (run.carry = run.carry || []).push(id); // picked between levels: for the next
+      }
       store();
       audio.fanfare();
       if (choices) showChoice(then); else then();
     };
-    menu.show([
-      h('h2', {}, `${run.score.toLocaleString()} Points! Pick a Power-Up`),
-      h('div', { class: 'powers' }, ids.map((id) => h('div', { class: 'power' + (POWERUPS[id].rare ? ' rare' : '') },
-        h('div', { class: 'icon' }, POWERUPS[id].icon),
-        POWERUPS[id].rare ? h('div', { class: 'tag' }, 'Rare') : null,
+    // nothing left to offer (he holds them all): on he goes
+    if (!ids.length) { then(); return; }
+    // each card is the button: pick one
+    menu.show([h('h2', {}, `${run.score.toLocaleString()} Points! Pick a Power-Up`)],
+      ids.map((id) => [[
+        h('img', { class: 'icon', src: iconURL(id), alt: '' }),
+        POWERUPS[id].rare ? h('span', { class: 'tag' }, 'Rare') : null,
         h('b', {}, POWERUPS[id].name),
-        h('p', {}, POWERUPS[id].blurb)))),
-    ], ids.map((id) => [POWERUPS[id].name, take(id), POWERUPS[id].rare ? 'rare' : null]), { grid: true, cls: 'choice' });
+        h('span', { class: 'blurb' }, POWERUPS[id].blurb),
+      ], take(id), 'power' + (POWERUPS[id].rare ? ' rare' : '')]), { grid: true, cls: 'choice' });
   }
   /** Out of lives (or at the top of the world): the run's over. */
   function gameOver(won = false) {
@@ -598,7 +708,7 @@ export function start(container) {
         body.jolt((Math.random() - 0.5) * e.impact * 0.4, e.impact * 0.3);
         if (e.impact > GOAT.tumbleHurt) {
           fx.blood(e.x, e.y, Math.round(e.impact / 35), e.impact * 0.35);
-          fx.stain(e.x, e.y, 3 + e.impact / 90);
+          fx.stain(e.x, e.y, 3 + e.impact / 90, ...T.normalAt(e.x, e.y));
           if (e.impact > 600) audio.crunch(e.impact);
           shake(Math.min(0.5, e.impact / 2000));
           input.rumble(Math.min(1, e.impact / 900), 120);
@@ -606,17 +716,30 @@ export function start(container) {
         break;
       case 'splat':
         audio.splat(e.impact); audio.crunch(e.impact * 1.5);
-        fx.blood(e.x, e.y, Math.round(120 * fx.gore()), 600); fx.stain(e.x, e.y, 26); fx.stain(e.x + 24, e.y, 16); fx.stain(e.x - 28, e.y, 14);
+        fx.blood(e.x, e.y, Math.round(120 * fx.gore()), 600); fx.stain(e.x, e.y, 20, ...T.normalAt(e.x, e.y)); fx.stain(e.x + 24, e.y, 12, ...T.normalAt(e.x + 24, e.y)); fx.stain(e.x - 28, e.y, 10, ...T.normalAt(e.x - 28, e.y));
         shake(1); input.rumble(1, 500);
         break;
       case 'death':
-        body.kill(Math.max(lastImpact, e.why === 'fall' ? 1250 : 900));
+        if (e.why !== 'crater') body.kill(Math.max(lastImpact, e.why === 'fall' ? 1250 : 900)); // a crater leaves only bones
         audio.bleat('death');
         mode = 'dead'; deadT = 0;
-        deathLine = e.why === 'bear' ? 'Jeremy was eaten by a bear. Should have jumped sooner.' : e.why === 'leopard' ? 'The snow leopard got him. Keep moving!' : DEATH_LINES[Math.floor(Math.random() * DEATH_LINES.length)];
+        deathLine = e.why === 'crater' ? 'Jeremy came down like a meteor. Pull up before the wind runs out!' : e.why === 'bear' ? 'Jeremy was eaten by a bear. Should have jumped sooner.' : e.why === 'leopard' ? 'The snow leopard got him. Keep moving!' : DEATH_LINES[Math.floor(Math.random() * DEATH_LINES.length)];
         deaths.push(goat.cx);
         streak = 0;
         loseLife();
+        break;
+      case 'bombDive': audio.whistle(); break;
+      case 'bombPullStart': if (e.swirl) audio.blip(); break;
+      case 'bombPull':
+        addPoints(e.pts); audio.blastOff(); shake(0.9); input.rumble(1, 700);
+        banner = { text: 'BOMB PULL!', pts: e.pts, mult: 1, col: '#ff8a1c', t: clockT, shudder: true };
+        fx.heat(e.x, e.y, goat.vx, goat.vy, 60, 1);
+        break;
+      case 'crater':
+        audio.boom(); shake(1.2); input.rumble(1, 900);
+        craters.push({ x: e.x, y: e.y, a: Math.atan2(e.ny, e.nx) - Math.PI / 2, t: clockT });
+        fx.smoke(e.x, e.y, 40, 22); fx.heat(e.x, e.y, 0, -900, 80, 1);
+        for (let i = 0; i < 30; i++) fx.puff(e.x, e.y, 1, '#6a5a48', 320, 8);
         break;
       case 'getup': audio.bleat('grunt'); break;
       case 'bird':
@@ -635,12 +758,46 @@ export function start(container) {
         break;
       case 'rocket': audio.rocket(true); fx.say('Rainbow Rocket!', e.x, e.y + 40, '#ffb3f0', 1); break;
       case 'rocketLand': audio.rocket(false); audio.hoof(0.6, false); break;
-      case 'rocketOff': audio.rocket(false); break;
-      case 'rocketCrash':
-        audio.rocket(false); audio.crunch(500); shake(0.6);
-        fx.spark(e.x, e.y, 30, '#ffd23f'); fx.spark(e.x, e.y, 20, '#ff5fa2');
-        fx.say('Rocket Wrecked!', e.x, e.y + 30, '#ffb3a8', 0.9);
+      case 'rocketOff': audio.rocket(false); dropPower('rocket'); fx.say('Off You Go!', e.x, e.y + 40, '#ffb3f0', 0.8); break;
+      case 'rocketLoop': audio.rocket(false); audio.bleat('uhoh'); dropPower('rocket'); fx.say('Upside Down!', e.x, e.y + 40, '#ffb3f0', 1); fx.say('Land Back on It!', e.x, e.y - 10, '#fff3b0', 0.8); break;
+      case 'rocketCatch': audio.rocket(true); audio.chime(); audio.bleat('yay'); fx.say('Caught It! ×2', e.x, e.y + 50, '#ffe27a', 1.2); shake(0.3); break;
+      case 'rocketSpent': audio.rocket(false); dropPower('rocket'); fx.puff(e.x, e.y, 8, '#e0d8ff', 60, 6); break;
+      case 'rocketAway': fx.say('Whoosh!', e.x, e.y + 30, '#ffb3f0', 0.8); break;
+      case 'rocketGone': break;
+      case 'rocketScore': {
+        addPoints(e.pts);
+        banner = { text: e.mult > 1 ? 'Super Rainbow' : 'Rainbow', pts: e.pts, mult: 1, rainbow: true, t: clockT };
+        fx.say(`+${e.pts}`, e.x, e.y + 30, '#fff3b0', 1);
+        audio.fanfare();
+        break;
+      }
+      case 'rocketBurst':
+        // an enormous cloud of coloured powder
+        audio.rocket(false); audio.powder(); shake(0.6); input.rumble(0.7, 300);
         dropPower('rocket');
+        { const RB = ['#ff4d4d', '#ff9f1c', '#ffe14d', '#5fdd6b', '#4db8ff', '#9b6bff', '#ff7ad9']; fx.powder(e.x, e.y, RB); for (const c of RB) fx.spark(e.x, e.y, 16, c); }
+        break;
+      case 'rainbow': audio.chime(); fx.say('Rainbow Coat!', e.x, e.y + 60, '#ffe27a', 1.3); fx.say('Disco Time!', e.x, e.y + 20, '#ff9ad5', 1); break;
+      case 'arcOut': audio.blip(); break;
+      case 'golfStart': audio.bajo(); fx.say('Fore!', e.x, e.y + 70, '#ffe27a', 1.4); break;
+      case 'golfHit': audio.smack(); audio.meh(e.dur + 0.3); shake(0.5); input.rumble(0.8, 250); break;
+      case 'golfLand': audio.skid(POWER.golfScreech); for (let i = 0; i < 6; i++) fx.puff(e.x - goat.facing * i * 6, e.y, 4, '#d8cdb8', 80, 7); break;
+      case 'musico': {
+        if (e.same) { audio.bleat('yay'); break; } // back on his own ledge: no bonus for that
+        const pts = Math.round((e.len / UNITS_PER_M) * POWER.golfScore);
+        addPoints(pts); visited.add(e.p); audio.fanfare();
+        banner = { text: 'Musico Bono!', pts, mult: 1, col: '#ffe27a', t: clockT };
+        fx.say('Musico Bono!', e.x, e.y + 60, '#ffe27a', 1.2);
+        for (let i = 0; i < 8; i++) fx.note(e.x + (Math.random() - 0.5) * 90, e.y + Math.random() * 50);
+        break;
+      }
+      case 'golfCrash': audio.bleat('oof'); audio.thud(Math.min(1400, e.impact)); shake(0.5); audio.dunDunDun(0.25); break;
+      case 'golfScoop': audio.bajo(); break;
+      case 'golfBack': audio.bleat('call'); break;
+      case 'poopLoop':
+        addPoints(POWER.poopLoop);
+        banner = { text: 'Poopy Loopy!', pts: POWER.poopLoop, mult: 1, col: '#c98a4b', t: clockT };
+        audio.poopJingle(); fx.say('Poopy Loopy!', e.x, e.y + 50, '#c98a4b', 1.2);
         break;
       case 'drink': audio.splash(120); fx.say('Glug Glug Glug…', e.x, e.y + 60, '#bff08f', 1.2); break;
       case 'frog': audio.bleat('hop'); audio.splash(200); fx.say('Ribbit!', e.x, e.y + 60, '#7ddc6b', 1.2); shake(0.3); break;
@@ -653,7 +810,18 @@ export function start(container) {
       case 'rescued': audio.hoof(0.5, false); audio.chime(); fx.say('Rescued!', e.x, e.y + 30, '#bff08f', 1); break;
       case 'rung': audio.clank(0.3); break;
       case 'ladderReach': audio.clank(1); fx.say('It Reaches!', e.x, e.y + 40, '#bff08f', 0.9); break;
-      case 'ladderOff': visited.add(e.p); break;
+      case 'ladderOff': {
+        // across a new ledge on it: half a landing's points at its slowest, three times at its fastest
+        if (e.p && !visited.has(e.p)) {
+          const k = (e.fast - 1) / Math.max(0.01, POWER.ladderFast - 1);
+          const pts = Math.round((SCORE.landing + SCORE.clean) * (POWER.ladderScore[0] + (POWER.ladderScore[1] - POWER.ladderScore[0]) * k));
+          addPoints(pts);
+          fx.say(k > 0.66 ? 'Speedy Ladder!' : 'Over the Ladder', e.x, e.y + 40, '#bff08f', 0.9);
+          fx.say(`+${pts}`, e.x, e.y, '#fff3b0', 0.85);
+        }
+        visited.add(e.p);
+        break;
+      }
       case 'ladderFall':
         audio.bleat('uhoh');
         if (e.broke) { audio.crunch(500); fx.bits(e.x, e.y, 14, '#8a5a2b', 160, 3); }
@@ -671,7 +839,7 @@ export function start(container) {
         break;
       case 'maul':
         audio.roar(e.kind === 'leopard'); audio.crunch(900); audio.splat(800);
-        fx.blood(e.x, e.y + 20, Math.round(80 * fx.gore()), 400); fx.stain(e.x, e.y, 18);
+        fx.blood(e.x, e.y + 20, Math.round(80 * fx.gore()), 400); fx.stain(e.x, e.y, 14, ...T.normalAt(e.x, e.y));
         shake(1); input.rumble(1, 500);
         break;
       case 'butt': audio.thud(500); audio.bleat('uhoh'); fx.say('Headbutt!', e.x, e.y + 50, '#ffe27a', 1); shake(0.4); input.rumble(0.7, 200); streak = 0; break;
@@ -685,6 +853,17 @@ export function start(container) {
         break;
     }
   }
+  let poopReady = 0, poopWas = true; // when the poopy pill can go again (and was it ready)
+  // the bonus on the HUD: the rocket's flight as it goes, or one just won ({ text, pts, t })
+  let banner = null;
+  function bannerNow() {
+    const R = goat.ride || (goat.rk && goat.rk.ride);
+    if (R) return { text: 'Rainbow', pts: Math.round(R.t * POWER.rocketScore) * R.mult, mult: R.mult, rainbow: true };
+    if (!banner) return null;
+    const age = clockT - banner.t;
+    if (age > 2.5) { banner = null; return null; }
+    return { ...banner, pop: Math.max(0, 1 - age * 4), alpha: Math.min(1, (2.5 - age) * 2) };
+  }
   function dropPower(id) {
     const i = run.inv.indexOf(id);
     if (i >= 0) run.inv.splice(i, 1);
@@ -695,9 +874,12 @@ export function start(container) {
     const id = run.inv[sel];
     if (goat.state === 'ladder') { const ev = []; stopLadder(goat, ev); for (const e of ev) onEvent(e); return; }
     if (!id || goat.state === 'rocket') return;
+    // the poopy pill needs a moment between goes
+    if (id === 'poop' && clockT < poopReady) { fx.say('Not Yet…', goat.cx, goat.cy + 40, '#ffffffcc', 0.6); return; }
     const ev = [];
     if (usePower(goat, id, T, GOAT, ev)) {
       if (POWERUPS[id].keeps === 'once') dropPower(id);
+      if (id === 'poop') poopReady = clockT + POWER.poopCool;
       // Mum's photo: the next of the five comes out to fill the screen
       if (id === 'mum') { photo = { i: (save.mum || 0) % MUM_PHOTOS, t: 0 }; save.mum = (save.mum || 0) + 1; store(); audio.chime(); }
       for (const e of ev) onEvent(e);
@@ -789,9 +971,26 @@ export function start(container) {
     const inp = input.read();
     if (inp.anyPressed || touch.used) audio.init();
     touch.show(mode === 'play' && !menu.open, run.inv.length > 0, run.inv.length > 1);
-    music.want(mode === 'title' ? 'intro' : ch.id);
+    music.want(songNow());
     if (inp.tuningPressed) tuning.toggle();
-    if (menu.open) menu.nav(inp);
+    // the opening and the ending play on their own; Pause, Back or OK skips on
+    const film = mode === 'finale' ? finale : mode === 'opening' ? opening : null;
+    if (film) {
+      if (inp.pausePressed || inp.backPressed || inp.okPressed) film.skip();
+      film.step(dt);
+      for (const e of film.events()) {
+        if (e.type === 'hoof') audio.hoof(e.k ?? 0.6);
+        else if (e.type === 'thud') audio.thud(e.k);
+        else if (e.type === 'splash') audio.splash(e.k);
+        else if (e.type === 'chime') audio.chime();
+        else if (e.type === 'bleat') audio.bleat(e.kind);
+      }
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      film.draw(ctx, W, H);
+      if (film.done) { if (film === finale) endFinale(); else endOpening(); }
+      return;
+    }
+    if (menu.open) menu.nav(inp, dt);
     else if ((mode === 'play' || mode === 'dead' || mode === 'stranded') && inp.pausePressed) showPause();
     if ((mode === 'play' || mode === 'dead' || mode === 'stranded') && inp.restartPressed) toPlay(true);
 
@@ -809,7 +1008,8 @@ export function start(container) {
         jumpLock = true;
       }
     }
-    const running = mode !== 'pause' && !photo;
+    // the game waits while a photo's out, and once he's at the flag (nothing can go wrong after)
+    const running = mode !== 'pause' && !finished && !photo;
     if (running) {
       acc += dt;
       // presses wait for the next tick (a fast screen can draw a frame with none)
@@ -820,6 +1020,7 @@ export function start(container) {
         const ev = [];
         const control = mode === 'play' && goat.state !== 'safe' ? { ...inp, jump: inp.jump && !jumpLock, jumpPressed: pending.jump } : idleInput;
         pending.jump = false;
+        goat.bombs = !!settings.bombPulls;
         stepGoat(goat, control, T, GOAT, TICK, ev);
         if (mode === 'play') stepAnimals(animals, goat, T, TICK, ev, (why) => kill(goat, ev, why), (vx, vy) => knock(goat, vx, vy, ev));
         for (const e of ev) onEvent(e);
@@ -840,6 +1041,11 @@ export function start(container) {
       if (mode === 'play') progress(dt);
     }
     clockT += dt;
+    emitBomb(fx, goat, craters, clockT, dt);
+    // the poopy pill's back: a blip
+    const pillReady = clockT >= poopReady;
+    if (pillReady && !poopWas && run.inv.includes('poop') && mode === 'play') { audio.blip(); fx.say('Pill Ready!', goat.cx, goat.cy + 50, '#e0b07a', 0.6); }
+    poopWas = pillReady;
     trauma = Math.max(0, trauma - dt * 1.4);
     camera(dt, mode === 'play' && inp.survey);
     sounds();
@@ -918,8 +1124,20 @@ export function start(container) {
     scene.markers(ctx, sx, sy, z, clockT);
     if (mode === 'play') scene.aim(ctx, sx, sy, z, goat, clockT);
     drawPowersBack(ctx, sx, sy, z, goat, clockT, frameDt);
-    body.draw(ctx, sx, sy, z, goat);
+    drawGolf(ctx, sx, sy, z, goat, H, true);
+    for (const c of craters) drawCrater(ctx, sx, sy, z, c, clockT);
+    if (goat.skeleton) drawSkeleton(ctx, sx, sy, z, goat.skeleton, clockT - (craters.length ? craters[craters.length - 1].t : 0));
+    else body.draw(ctx, sx, sy, z, goat);
+    if (goat.bomb && !goat.dead) drawHeat(ctx, sx, sy, z, goat, clockT);
     drawPowersFront(ctx, sx, sy, z, goat, clockT);
+    drawGolf(ctx, sx, sy, z, goat, H, false);
+    // the poopy pill coming back: a ring by him filling up
+    if (run.inv.includes('poop') && poopReady > clockT && !goat.dead) {
+      const k = 1 - (poopReady - clockT) / POWER.poopCool, X = sx(goat.cx + goat.facing * -34), Y = sy(goat.cy + 34), r = Math.max(7, 11 * z);
+      ctx.fillStyle = 'rgba(16,28,40,0.55)'; ctx.beginPath(); ctx.arc(X, Y, r + 2, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#c98a4b'; ctx.beginPath(); ctx.moveTo(X, Y); ctx.arc(X, Y, r, -Math.PI / 2, -Math.PI / 2 + k * Math.PI * 2); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(X, Y, r + 2, 0, Math.PI * 2); ctx.stroke();
+    }
     if (mode === 'play') scene.brink(ctx, sx, sy, z, goat, clockT, GOAT, inp.source === 'pad' ? 'A' : inp.source === 'touch' ? 'JUMP' : keyName(input.keys.jump).toUpperCase());
     world.front(ctx, sx, sy, z, view, goat.time);
     fx.draw(ctx, sx, sy, z);
@@ -929,7 +1147,7 @@ export function start(container) {
       scene.minimap(ctx, W, H, goat, deaths, U);
       scene.hud(ctx, W, H, goat, {
         level, levels: LEVEL_COUNT, chapter: ch.name, time, score: run.score, streak, best: bestScore(), lives: run.lives, next: run.next,
-        u: U, inv: run.inv.map((id) => ({ icon: POWERUPS[id].icon, short: POWERUPS[id].short || POWERUPS[id].name })), sel, selName: run.inv[sel] ? POWERUPS[run.inv[sel]].name : '', useKey: inp.source === 'pad' ? 'X' : inp.source === 'touch' ? 'Use' : keyName(input.keys.use), cycleKey: inp.source === 'pad' ? 'RB' : inp.source === 'touch' ? '⇄' : keyName(input.keys.cycle),
+        u: U, t: clockT, banner: bannerNow(), inv: run.inv.map((id) => ({ id, short: POWERUPS[id].short || POWERUPS[id].name, cool: id === 'poop' ? Math.max(0, poopReady - clockT) / POWER.poopCool : 0, left: id === 'poop' ? Math.max(0, poopReady - clockT) : 0 })), sel, selName: run.inv[sel] ? POWERUPS[run.inv[sel]].name : '', useKey: inp.source === 'pad' ? 'X' : inp.source === 'touch' ? 'Use' : keyName(input.keys.use), cycleKey: inp.source === 'pad' ? 'RB' : inp.source === 'touch' ? '⇄' : keyName(input.keys.cycle),
         survey: mode === 'play' && inp.survey,
       });
     }
@@ -960,6 +1178,11 @@ export function start(container) {
   const onVis = () => { if (document.hidden && mode === 'play') showPause(); };
   document.addEventListener('visibilitychange', onVis);
   window.addEventListener('resize', resize);
+  // sound starts on the first gesture of any kind (a click, a tap, any key), in the event
+  // itself so browsers allow it, and the music with it
+  const wake = () => { audio.init(); music.want(songNow()); };
+  const gestures = ['pointerdown', 'keydown', 'touchstart'];
+  for (const e of gestures) window.addEventListener(e, wake, true);
 
   return {
     stop() {
@@ -969,6 +1192,7 @@ export function start(container) {
       touch.stop();
       document.removeEventListener('visibilitychange', onVis);
       window.removeEventListener('resize', resize);
+      for (const e of gestures) window.removeEventListener(e, wake, true);
       container.replaceChildren();
     },
     // for the console and the smoke test
@@ -983,6 +1207,12 @@ export function start(container) {
     /** Opens a menu (for the screenshot scripts): title, journey, help, settings, controls, pause or choice. */
     show: (name) => ({ title: showTitle, journey: () => showJourney(showTitle), help: showHelp, settings: () => showSettings(showTitle), controls: () => showControls(showTitle), pause: showPause, choice: () => showChoice() })[name](),
     play: (c = chapter, n = level) => { audio.init(); build(c, n); toPlay(); },
+    /** The ending, from the start (or `at` seconds in). */
+    ending: (at = 0) => { audio.init(); startFinale(); if (at) { for (let s = 0; s < at; s += 0.05) finale.step(0.05); finale.events(); } },
+    get finale() { return finale; },
+    /** The opening, from the start (or `at` seconds in). */
+    opening: (at = 0) => { audio.init(); startOpening(() => showJourney(showTitle)); if (at) { for (let s = 0; s < at; s += 0.05) opening.step(0.05); opening.events(); } },
+    get film() { return opening || finale; },
     /** Stands him on platform i (for trying a spot out from the console). */
     teleport: (i) => {
       const p = T.platforms[Math.max(0, Math.min(T.platforms.length - 1, i))];

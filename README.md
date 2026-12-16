@@ -7,11 +7,11 @@
 
 A one-player mountain goat leaping game that runs in a web browser. You are Jeremy: a big, muscular body in a thick white coat, a small head, a thick white beard and black horns. Leap from spike top to spike top, glide the canyons on the wind, and try very hard not to break every bone in your body.
 
-![](docs/gallery/v0.4.4/01-alps-leap.jpg)
+![](docs/gallery/v0.4.5/01-alps-leap.jpg)
 
 There are eight chapters, each a mountain range somewhere in the world, and eight levels in each, every one harder than the last.
 
-![](docs/gallery/v0.4.4/04-sahara-pyramids.jpg)
+![](docs/gallery/v0.4.5/04-sahara-pyramids.jpg)
 
 ## Reviews
 
@@ -46,7 +46,7 @@ Jeremy's Journey takes him round the world, one mountain range at a time:
 5. **Zhangjiajie**: pillars in the mist, pagodas and cranes.
 6. **Mount Fuji**: cherry blossom, torii gates, snow monkeys, and Tokyo in the distance.
 7. **Antarctica**: icebergs, penguins and blizzards.
-8. **Everest**: prayer flags, yaks, snow leopards. The top of the world.
+8. **Everest**: prayer flags, yaks, snow leopards. The top of the world. What's up there? You'll have to get there to find out.
 
 Each has its own look, its own kind of rock, its own animals and its own weather from some level on. The journey is drawn on a map of the world, with a postcard at every place.
 
@@ -81,21 +81,21 @@ There are many ways to die. Here are the essentials.
 
 #### Power-Ups
 
-Every 5,000 points, pick one of three.
+Every 10,000 points, pick one of three (never one he's holding already).
 
 ![](docs/screenshots/power-ups.jpg)
 
 - **Extra Life**: one more go.
 - **Parachute**: float down safely. Onto a top, he stays there. Into a canyon, a rescue helicopter lifts him back to his ledge.
-- **Poopy Pill**: a violent poop that boosts him upwards, just enough to reach a ledge at the last moment.
-- **Rainbow Rocket**: ride it across the level, steering with left and right, a rainbow behind you.
-- **Ladder**: put it out to the next ledge, and press again to stop it as it turns green. Too short or too long, and it falls.
+- **Poopy Pill**: a violent poop that boosts him upwards, just enough to reach a ledge at the last moment. Ready again a second later, until the end of the level, and a little more of it ends up stuck in his wool each time. Somersault on one for a Poopy Loopy.
+- **Rainbow Rocket**: ride it across the level, steering with left and right, a rainbow behind you. The longer the flight, the bigger the Rainbow score. Jump to hop off; loop it, fall off upside down and land back on it for a Super Rainbow ×2. Crash it and he survives, covered in rainbow powder: a rainbow coat, a swagger and disco until the end of the level.
+- **Ladder**: put it out to the next ledge, and press again to stop it as it turns green. Too short or too long, and it falls. Some go out up to three times faster: harder to stop, but walking over scores from half a landing to three times one.
 - **Jar of Tadpoles**: he gulps them down and gets frog legs and a tongue to his knees. Jumps with four times the power, but half the balance, and he trips on that tongue.
 
 One time in five, one of them is a rare:
 
 - **Electric Shaver**: off comes his fur (not the beard). His bare pink skin flies like a kite.
-- **Bajo Sexto**: he plays a tune on two legs. A sombrero lifts him twice as hard on the wind, and the music notes cushion three falls.
+- **Bajo Sexto**: he plays a tune on two legs. A sombrero lifts him twice as hard on the wind, and the music notes cushion three falls. Or press up on a ledge to lay the notes out in an arc, and Jump: a giant bajo lines up like a golfer and smacks him along it. Land on a ledge for a Musico Bono; hit the rock and DUN DUN DUN, it carries him back.
 - **Photo of Jeremy's Mum**: he takes a good look at her. There are five photos to collect. Afterwards, love hearts all round, and every wind is a heart wind that carries him up and on. There's no falling through.
 
 ![](docs/screenshots/mum.jpg)
@@ -121,7 +121,7 @@ One time in five, one of them is a rare:
 | Pause | P or Esc | Start | ⏸ Button (Top Right) |
 | Restart Level | R | Back | |
 
-Every key can be changed in Settings (Change Controls). Menus work with the arrow keys, Enter and Esc, or any gamepad (d-pad, A, and B for Back). The touch controls show up once the screen is touched.
+Every key can be changed in Settings (Change Controls), and Save Data there resets any of the three saved journeys. Menus work with the arrow keys, Enter and Esc, or any gamepad (d-pad, A, and B for Back). The touch controls show up once the screen is touched.
 
 ![](docs/screenshots/phone.jpg)
 
@@ -131,11 +131,14 @@ There are three save slots. Start Game begins a journey in an empty one, and Con
 
 Settings turn the gore, the screen shake, the sound and the music on and off, and set the music's volume. Gore starts off.
 
+**Bomb Pulls** (a setting, off to start with): curl right up with your nose to the ground and Jeremy dives faster and faster until his head glows orange and sparks fly. Turn him back up just before the wind swirl ends and the heat becomes a rocket: BOMB PULL, 1,000 points. Leave it too late and there's only a crater.
+
 Every number that shapes the levels, Jeremy's jumping and gliding, and the camera is in a Tuning panel too: press the <kbd>\`</kbd> key, or add `?dev` to the address. The easiest level (Alps, level 1) and the hardest (Everest, level 8) each have a tab, and every level between is a blend of the two. Tuning is saved in the browser.
 
 ### Play Tips
 
 - Left alone on a ledge, he'll have a bite of grass. You might like to do the same.
+- Leave the title screen on for a bit, with the music up. Jeremy has something to say.
 - Look Ahead pulls the camera out to see what's coming. Use it.
 
 ## Developers

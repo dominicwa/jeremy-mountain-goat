@@ -4,6 +4,7 @@
 import { HORN } from './art.js';
 import { hornPath } from './body.js';
 
+import { drawNote } from './icons.js';
 const TAU = Math.PI * 2;
 const rand = (a, b) => a + (b - a) * Math.random();
 
@@ -48,9 +49,18 @@ export function createFx(T, opts = {}) {
   function stain(x, y, r, nx = 0, ny = 1, c = null) {
     if (gore() <= 0 && !c) return;
     if (stains.length > 900) stains.splice(0, 50);
-    const drops = [];
-    for (let i = 0; i < 4 + r / 2; i++) drops.push([rand(-r * 1.8, r * 1.8), rand(-r * 0.5, r * 0.5), rand(0.3, 1) * r * 0.35]);
-    stains.push({ x, y, r, a: Math.atan2(-nx, ny), drops, c: c || (Math.random() < 0.5 ? '#7d0a0f' : '#930d14'), grow: 1 });
+    // a splat: overlapping blobs spread along the rock, flecks round it
+    const drops = [[0, 0, r * 0.62]];
+    for (let i = 0; i < 4 + r / 2; i++) { const t = rand(-1, 1); drops.push([t * r * 1.3, rand(-0.25, 0.3) * r, rand(0.18, 0.55) * r * (1 - Math.abs(t) * 0.5)]); }
+    for (let i = 0; i < 3 + r / 3; i++) drops.push([rand(-2.4, 2.4) * r, rand(-0.6, 0.9) * r, rand(0.06, 0.16) * r]);
+    // and runs of it trickling down, more on a steep face than on flat ground
+    const runs = [];
+    const steep = 1 - Math.abs(ny);
+    if (!c) {
+      const n = Math.round(rand(0, 1.4) + steep * 3 + (r > 8 ? 1 : 0));
+      for (let i = 0; i < n; i++) runs.push({ t: rand(-0.9, 0.9) * r, len: 0, max: rand(1.5, 6) * r * (0.25 + steep), w: rand(0.18, 0.32) * Math.sqrt(r) + 0.6, v: rand(3, 9) * (0.4 + steep) });
+    }
+    stains.push({ x, y, r, a: Math.atan2(-nx, ny), nx, ny, drops, runs, c: c || (Math.random() < 0.5 ? '#7d0a0f' : '#930d14'), grow: 1 });
   }
   /** A pool of blood that spreads out to r. */
   function pool(x, y, r) {
@@ -88,7 +98,7 @@ export function createFx(T, opts = {}) {
       if (p.kind !== 'puff' && p.kind !== 'spark' && p.kind !== 'note' && T.sample(p.x, p.y) >= 0) {
         if (p.kind === 'poop') { if (Math.random() < 0.6) stain(ox, oy, rand(2, 5), 0, 1, Math.random() < 0.5 ? '#5a3a1c' : '#6e4824'); parts.splice(i, 1); continue; }
         if (p.kind === 'milk') { if (Math.random() < 0.3) stain(ox, oy, rand(1, 2.5), 0, 1, '#f4f6f8'); parts.splice(i, 1); continue; }
-        if (p.kind === 'blood') { if (Math.random() < 0.5) stain(ox, oy, rand(1, 3)); parts.splice(i, 1); continue; }
+        if (p.kind === 'blood') { if (Math.random() < 0.5) { const [nx, ny] = T.normalAt(p.x, p.y); stain(ox, oy, rand(0.8, 2.2) * (0.6 + p.size * 0.25), nx, ny); } parts.splice(i, 1); continue; }
         if (p.kind === 'spray') { parts.splice(i, 1); continue; }
         const [nx, ny] = T.normalAt(p.x, p.y);
         p.x = ox; p.y = oy;
@@ -105,7 +115,11 @@ export function createFx(T, opts = {}) {
       }
     }
     for (let i = words.length - 1; i >= 0; i--) { words[i].t += dt; if (words[i].t > words[i].life) words.splice(i, 1); }
-    for (const s of stains) if (s.pool && s.r < s.max) s.r = Math.min(s.max, s.r + dt * 2.5);
+    for (const s of stains) {
+      if (s.pool && s.r < s.max) s.r = Math.min(s.max, s.r + dt * 2.5);
+      // runs trickle on, slowing as they go
+      for (const d of s.runs || []) if (d.len < d.max) d.len = Math.min(d.max, d.len + d.v * dt * (1 - 0.7 * d.len / d.max));
+    }
   }
 
   function drawStains(ctx, sx, sy, z, view) {
@@ -116,9 +130,25 @@ export function createFx(T, opts = {}) {
       ctx.rotate(-s.a);
       ctx.scale(z, z);
       ctx.fillStyle = s.c;
-      ctx.beginPath(); ctx.ellipse(0, 0, s.r * 1.4, s.r * 0.45, 0, 0, TAU); ctx.fill();
-      for (const [x, y, r] of s.drops) { ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill(); }
+      if (s.pool) { ctx.beginPath(); ctx.ellipse(0, 0, s.r * 1.4, s.r * 0.45, 0, 0, TAU); ctx.fill(); }
+      ctx.beginPath();
+      for (const [x, y, r] of s.drops) { ctx.moveTo(x + r, y); ctx.arc(x, y, r, 0, TAU); }
+      ctx.fill();
+      // a wet shine
+      ctx.fillStyle = 'rgba(255,255,255,0.12)'; ctx.beginPath(); ctx.ellipse(-s.r * 0.2, -s.r * 0.2, s.r * 0.35, s.r * 0.15, 0, 0, TAU); ctx.fill();
       ctx.restore();
+      if (s.runs && s.runs.length) {
+        // the runs go straight down the screen, from along the splat
+        ctx.save(); ctx.strokeStyle = s.c; ctx.fillStyle = s.c; ctx.lineCap = 'round';
+        for (const d of s.runs) {
+          if (d.len < 0.5) continue;
+          const X = sx(s.x + d.t * s.ny), Y = sy(s.y - d.t * s.nx);
+          ctx.lineWidth = d.w * z;
+          ctx.beginPath(); ctx.moveTo(X, Y); ctx.lineTo(X, Y + d.len * z); ctx.stroke();
+          ctx.beginPath(); ctx.arc(X, Y + d.len * z, d.w * z * 0.85, 0, TAU); ctx.fill();
+        }
+        ctx.restore();
+      }
     }
   }
 
@@ -135,10 +165,15 @@ export function createFx(T, opts = {}) {
       } else if (p.kind === 'note') {
         ctx.globalAlpha = Math.min(1, k * 2); ctx.fillStyle = p.color;
         ctx.font = `700 ${Math.max(10, 16 * z)}px system-ui, sans-serif`; ctx.textAlign = 'center';
-        ctx.fillText(p.glyph, X, Y);
+        if (p.glyph === '♥') ctx.fillText(p.glyph, X, Y); else drawNote(ctx, X, Y, Math.max(10, 16 * z), p.glyph === '♫', p.color);
       } else if (p.kind === 'poop' || p.kind === 'milk') {
         ctx.globalAlpha = Math.min(1, k * 3); ctx.fillStyle = p.color;
         ctx.beginPath(); ctx.arc(X, Y, Math.max(1, p.size * z), 0, TAU); ctx.fill();
+      } else if (p.kind === 'blood') {
+        // a drop, stretched out along the way it's flying
+        ctx.globalAlpha = Math.min(1, k * 2.5); ctx.fillStyle = p.color;
+        const r = Math.max(0.8, p.size * z * 0.55), sp = Math.hypot(p.vx, p.vy);
+        ctx.beginPath(); ctx.ellipse(X, Y, r * (1 + Math.min(3, sp / 160)), r, Math.atan2(-p.vy, p.vx), 0, TAU); ctx.fill();
       } else {
         ctx.globalAlpha = Math.min(1, k * 2.5); ctx.fillStyle = p.color;
         const r = Math.max(0.8, p.size * z);
@@ -166,10 +201,23 @@ export function createFx(T, opts = {}) {
     puff, bits, blood, stain, pool, organ, say, step, draw, drawStains, drawWords, gore,
     clear() { parts.length = 0; words.length = 0; },
     spray(x, y, n, speed) { for (let i = 0; i < n; i++) { const a = rand(0.2, Math.PI - 0.2); add({ kind: 'spray', x: x + rand(-8, 8), y, vx: Math.cos(a) * speed * rand(0.2, 1), vy: Math.sin(a) * speed * rand(0.4, 1.2), life: rand(0.5, 1.2), t: 0, size: rand(1.5, 3), color: Math.random() < 0.5 ? '#d8ecfa' : '#9fd0f0' }); } },
+    /** A huge cloud of powder in every colour, drifting and slowly settling. */
+    powder(x, y, colors) {
+      for (let i = 0; i < 220; i++) {
+        const a = rand(0, TAU), v = rand(40, 520) * Math.sqrt(Math.random());
+        add({ kind: 'puff', x: x + rand(-10, 10), y: y + rand(-10, 10), vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.8 + 60, life: rand(1.6, 3.6), t: 0, size: rand(10, 30), color: colors[i % colors.length] });
+      }
+    },
     poop(x, y, vx, vy) { for (let i = 0; i < 26; i++) add({ kind: 'poop', x: x + rand(-4, 4), y: y + rand(-4, 4), vx: vx * rand(0.5, 1.3) + rand(-90, 90), vy: vy * rand(0.5, 1.3) + rand(-90, 90), life: rand(1.5, 3), t: 0, size: rand(1.5, 4), color: ['#5a3a1c', '#6e4824', '#7d5530'][i % 3] }); puff(x, y, 6, '#8a6a3a', 90, 6); },
     milk(x, y, vx, vy) { for (let i = 0; i < 5; i++) add({ kind: 'milk', x, y, vx: vx * rand(0.85, 1.15) + rand(-12, 12), vy: vy * rand(0.85, 1.15) + rand(-12, 12), life: 2, t: 0, size: rand(1.8, 3), color: '#fbfdff' }); },
     note(x, y) { add({ kind: 'note', x, y, vx: rand(-40, 40), vy: 30, life: rand(1.5, 2.5), t: 0, size: 1, color: ['#ffe27a', '#ff9ad5', '#9fd8ff', '#bff08f'][Math.floor(rand(0, 4))], glyph: Math.random() < 0.5 ? '♪' : '♫' }); },
     heart(x, y) { add({ kind: 'note', x, y, vx: rand(-50, 50), vy: rand(30, 70), life: rand(1.5, 2.5), t: 0, size: 1, color: ['#ff5c8a', '#ff8fb1', '#ff3d6e'][Math.floor(rand(0, 3))], glyph: '♥' }); },
+    /** Sparks shed by something hot and fast, flying back along (vx, vy). */
+    heat(x, y, vx, vy, n, k) { for (let i = 0; i < n; i++) add({ kind: 'spark', x: x + rand(-6, 6), y: y + rand(-6, 6), vx: -vx * rand(0.1, 0.35) + rand(-120, 120), vy: -vy * rand(0.1, 0.35) + rand(-120, 120), life: rand(0.2, 0.55), t: 0, size: rand(1.5, 3.2), color: ['#fff3b0', '#ffc24a', '#ff8a1c', '#ff5a14'][Math.floor(rand(0, 4 * k)) % 4] }); },
+    /** Grey smoke, rising and spreading slowly. */
+    smoke(x, y, n, size = 14) { for (let i = 0; i < n; i++) add({ kind: 'puff', x: x + rand(-10, 10), y: y + rand(-4, 4), vx: rand(-25, 25), vy: rand(30, 70), life: rand(1.8, 3.2), t: 0, size: size * rand(0.6, 1.3), color: ['#5c5752', '#77706a', '#3d3935'][Math.floor(rand(0, 3))] }); },
+    /** Wisps of steam. */
+    steam(x, y) { add({ kind: 'puff', x: x + rand(-8, 8), y, vx: rand(-8, 8), vy: rand(35, 60), life: rand(0.8, 1.4), t: 0, size: rand(3, 6), color: '#f4f4f4' }); },
     spark(x, y, n, color) { for (let i = 0; i < n; i++) { const a = rand(0, TAU); add({ kind: 'spark', x, y, vx: Math.cos(a) * rand(40, 140), vy: Math.sin(a) * rand(40, 140), life: rand(0.25, 0.5), t: 0, size: rand(1.5, 2.5), color }); } },
   };
 }

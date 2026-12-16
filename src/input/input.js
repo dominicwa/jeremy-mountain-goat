@@ -15,8 +15,8 @@ const DEAD = 0.18;
 export const ACTIONS = [
   ['left', 'Aim Left / Turn Left', 'ArrowLeft', 'Left stick ←'],
   ['right', 'Aim Right / Turn Right', 'ArrowRight', 'Left stick →'],
-  ['up', 'Open Legs (in the air)', 'ArrowUp', 'Left stick ↑'],
-  ['down', 'Curl Up (in the air)', 'ArrowDown', 'Left stick ↓'],
+  ['up', 'Open Legs (in the air) / Note Arc Out', 'ArrowUp', 'Left stick ↑'],
+  ['down', 'Curl Up (in the air) / Note Arc In', 'ArrowDown', 'Left stick ↓'],
   ['jump', 'Jump (hold for power)', 'Space', 'A'],
   ['walkL', 'Walk Left Along a Ledge', 'KeyA', 'LT'],
   ['walkR', 'Walk Right Along a Ledge', 'KeyD', 'RT'],
@@ -90,7 +90,7 @@ export function createInput(target = window, touch = null) {
     return {
       left: b(6), right: b(7),
       jump: b(0) > 0.5,
-      sx: ax(0), sy: -ax(1),
+      sx: ax(0), sy: -ax(1), ry: -ax(3),
       survey: b(3) > 0.5,
       pause: b(9) > 0.5, restart: b(8) > 0.5,
       up: b(12) > 0.5, down: b(13) > 0.5, dleft: b(14) > 0.5, dright: b(15) > 0.5,
@@ -135,6 +135,10 @@ export function createInput(target = window, touch = null) {
       anyPressed: pressedKeys.size > 0 || Object.keys(p).some((n) => p[n] === true && !prevPad[n]),
       source: lastSource,
     };
+    // for scrolling a menu's text: the right stick always; the d-pad, left stick and arrow keys
+    // when there's nothing else for them to do (menuY, up positive)
+    r.scrollY = p.ry || 0;
+    r.menuY = (p.up || k('ArrowUp') ? 1 : 0) - (p.down || k('ArrowDown') ? 1 : 0) || p.sy || 0;
     r.sx = Math.max(-1, Math.min(1, r.sx));
     r.sy = Math.max(-1, Math.min(1, r.sy));
     prevPad = p;

@@ -1,7 +1,8 @@
 // What the power-ups do to Jeremy (src/powerups.js names them). Each that takes over from his
 // usual self is a state of its own, stepped here: 'chute' (drifting down under a parachute),
 // 'rocket' (riding the rainbow rocket), 'ladder' (putting a ladder out to the next ledge and
-// walking across it), 'busk' (playing the bajo sexto) and 'rescue' (a parachute come down in a
+// walking across it), 'busk' (playing the bajo sexto), 'golf' (smacked along the notes' arc by a
+// giant bajo sexto) and 'rescue' (a parachute come down in a
 // canyon: a helicopter flies in, drops a rope and carries him back to the ledge he jumped from). 'safe' is where a parachute or the
 // music notes leave him when he'd otherwise be stranded or dead: the game starts him again from
 // the last ledge without losing a life.
@@ -10,6 +11,7 @@
 // (the wind lifts him twice as hard) and notes (falls they'll still cushion).
 import { POWER } from '../config.js';
 import { hash } from './rng.js';
+import { CELL } from './terrain.js';
 import { LEG, BODY_R, placeOnGround, walkOnto, bodyFromGround, toTumble, startFlight } from './goat.js';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -61,6 +63,8 @@ export function usePower(g, id, T, C, ev) {
       return true;
     case 'poop': {
       g.vy = Math.max(g.vy, 0) + POWER.poopBoost;
+      g.poops = (g.poops || 0) + 1; // and a little more of it stuck in his wool each time
+      g.poopSpin = g.air ? g.air.spin : 0; // a full somersault from here is a Poopy Loopy
       g.vx += g.facing * 40;
       const c = Math.cos(g.th), s = Math.sin(g.th);
       ev.push({ type: 'poop', x: g.cx - c * 22, y: g.cy - s * 22, vx: -c * 300, vy: -s * 300 - 200 });
@@ -70,12 +74,16 @@ export function usePower(g, id, T, C, ev) {
       g.rocketA = flying(g.state) ? Math.atan2(clamp(g.vy, -100, 300) + 250, g.vx || g.facing) : g.facing > 0 ? 0.6 : Math.PI - 0.6;
       if (standing(g.state)) { g.cy += 18; }
       g.state = 'rocket'; g.charging = false; g.walkTo = null; g.air = null; g.om = 0;
+      g.ride = { t: 0, turn: 0, mult: 1, fizzle: false };
       ev.push({ type: 'rocket', x: g.cx, y: g.cy });
       return true;
     }
     case 'ladder': {
       const L = ladderPlan(g, T);
-      g.ladder = { ...L, len: 0, d: 0, phase: 'out', t: 0 };
+      // each ladder goes out at its own speed, from slow to POWER.ladderFast times as fast
+      g.ladders = (g.ladders || 0) + 1;
+      const fast = 1 + (POWER.ladderFast - 1) * hash(g.ladders * 7 + 3, Math.floor(L.x0));
+      g.ladder = { ...L, len: 0, d: 0, phase: 'out', t: 0, fast };
       g.state = 'ladder'; g.x = L.x0 - L.dir * 12; g.facing = L.dir; g.vs = 0; g.charging = false;
       bodyFromGround(g);
       ev.push({ type: 'ladder', x: L.x0, y: L.y0, ok: L.ok });
@@ -119,6 +127,7 @@ export function stepPower(g, inp, T, C, dt, ev) {
   else if (g.state === 'rocket') rocket(g, inp, T, C, dt, ev);
   else if (g.state === 'ladder') ladder(g, inp, T, C, dt, ev);
   else if (g.state === 'busk') busk(g, inp, T, C, dt, ev);
+  else if (g.state === 'golf') golf(g, T, C, dt, ev);
   else if (g.state === 'rescue') rescue(g, T, C, dt, ev);
   else if (g.state === 'drink') drink(g, ev);
 }
@@ -298,37 +307,171 @@ function chute(g, inp, T, C, dt, ev) {
   }
 }
 
+// The rainbow rocket. Riding it, he steers; Jump hops off and it flies on alone. Loop it right
+// over and he falls off upside down: it swoops the rest of the way round and shoots off, and if
+// he comes down on it in time the flight's points count twice, and it fizzles out and carries
+// him down onto the next ledge. Otherwise it speeds off at a random angle. Wherever it hits the
+// rock it bursts into coloured powder (he's thrown clear if he was on it), and if he's near,
+// his coat is a rainbow until the end of the level. g.ride: the flight (seconds, turning, ×);
+// g.rk: the rocket flying without him.
+
+/** Where the rocket is, under him. */
+const under = (g) => [g.cx + Math.sin(g.rocketA) * 20, g.cy - Math.cos(g.rocketA) * 20];
+
+function inside(T, x) { return x > T.gx0 + 60 && x < T.gx0 + (T.nx - 1) * CELL - 60; }
+
+/** The flight's over (ev 'rocketScore' with its points, if it's worth any). */
+function endRide(g, ev) {
+  const R = g.ride;
+  if (!R) return;
+  const pts = Math.round(R.t * POWER.rocketScore) * R.mult;
+  if (pts > 0) ev.push({ type: 'rocketScore', pts, mult: R.mult, x: g.cx, y: g.cy });
+  g.ride = null;
+}
+
+/** It bursts at (x, y): powder everywhere, and his coat a rainbow if he's near. */
+function burst(g, x, y, ev) {
+  ev.push({ type: 'rocketBurst', x, y });
+  if (Math.hypot(g.cx - x, g.cy - y) < POWER.rocketPowder && !g.dead) { g.rainbow = true; ev.push({ type: 'rainbow', x: g.cx, y: g.cy }); }
+}
+
+/** Does the rocket, at (x, y) heading a, touch the rock? Off the sides of the level never counts. */
+function rocketHits(T, x, y, a) {
+  const c = Math.cos(a), s = Math.sin(a);
+  for (const [lx, ly] of [[30, 0], [0, -6], [-28, 0]]) {
+    const px = x + c * lx - s * ly, py = y + s * lx + c * ly;
+    if (!inside(T, px)) continue;
+    if (T.sample(px, py) >= 0) return [px, py];
+  }
+  return null;
+}
+
 function rocket(g, inp, T, C, dt, ev) {
-  if (inp.jumpPressed) {
-    // hop off, flying on with its speed
+  const R = g.ride || (g.ride = { t: 0, turn: 0, mult: 1, fizzle: false });
+  R.t += dt;
+  if (inp.jumpPressed && !R.fizzle) {
+    // hop off, flying on with its speed; it carries on without him
     const v = POWER.rocketSpeed * 0.8;
+    const [rx, ry] = under(g);
+    g.rk = { x: rx, y: ry, a: g.rocketA, v: POWER.rocketSpeed, phase: 'free', t: 0 };
     g.cy += 10;
-    startFlight(g, Math.cos(g.rocketA) * v, Math.sin(g.rocketA) * v + 200, ev);
+    endRide(g, ev);
+    fly(g, Math.cos(g.rocketA) * v, Math.sin(g.rocketA) * v + 200, ev);
     ev.push({ type: 'rocketOff', x: g.cx, y: g.cy });
     return;
   }
-  g.rocketA = wrap(g.rocketA - inp.sx * POWER.rocketTurn * dt);
-  // the sky has a ceiling
-  if (g.cy > T.gy1 - 300 && Math.sin(g.rocketA) > 0) g.rocketA = wrap(g.rocketA - Math.sign(Math.cos(g.rocketA) || 1) * 1.5 * dt);
-  g.vx = Math.cos(g.rocketA) * POWER.rocketSpeed; g.vy = Math.sin(g.rocketA) * POWER.rocketSpeed;
+  const a0 = g.rocketA;
+  if (R.fizzle) {
+    // caught again: it's spent, and glides him down onto the next ledge ahead
+    const q = R.to;
+    const tx = q ? (q.x0 + q.x1) / 2 : g.cx + g.facing * 400, ty = q ? q.y + (Math.abs(tx - g.cx) > 160 ? 140 : 30) : g.cy - 200;
+    const want = Math.atan2(ty - g.cy, tx - g.cx);
+    g.rocketA = wrap(g.rocketA + clamp(wrap(want - g.rocketA), -POWER.rocketTurn * dt, POWER.rocketTurn * dt));
+    R.v = Math.max(POWER.rocketSpeed * POWER.rocketFizzle, (R.v || POWER.rocketSpeed) - 200 * dt);
+  } else {
+    g.rocketA = wrap(g.rocketA - inp.sx * POWER.rocketTurn * dt);
+    // the sky has a ceiling, and the level sides
+    if (g.cy > T.gy1 - 120 && Math.abs(R.turn) < 1.5 && Math.sin(g.rocketA) > 0) g.rocketA = wrap(g.rocketA - Math.sign(Math.cos(g.rocketA) || 1) * 1.5 * dt);
+    if (!inside(T, g.cx + Math.cos(g.rocketA) * 300)) g.rocketA = wrap(g.rocketA + 2 * dt * (Math.sin(g.rocketA) >= 0 ? 1 : -1));
+  }
+  R.turn += wrap(g.rocketA - a0);
+  const sp = R.v || POWER.rocketSpeed;
+  g.vx = Math.cos(g.rocketA) * sp; g.vy = Math.sin(g.rocketA) * sp;
   g.cx += g.vx * dt; g.cy += g.vy * dt;
   g.facing = g.vx >= 0 ? 1 : -1;
   g.th = g.rocketA;
-  // the rocket rides under him: it touches the rock first
-  const c = Math.cos(g.rocketA), s = Math.sin(g.rocketA);
-  const under = [[0, -24], [28, -22], [-26, -22], [34, -10]];
-  for (const [lx, ly] of under) {
-    const px = g.cx + c * lx - s * ly, py = g.cy + s * lx + c * ly;
-    if (T.sample(px, py) < 0) continue;
-    // gently onto a ledge: he steps off and it waits for him
-    if (s < 0.35 && arrive(g, T, C, px, py, ev, 'rocketLand')) return;
-    ev.push({ type: 'rocketCrash', x: px, y: py, impact: POWER.rocketSpeed });
-    toTumble(g, g.vx * 0.35, g.vy * 0.35 + 150, -g.facing * 6, ev, 'crash', C, POWER.rocketSpeed * 0.9);
+  // looped right over: he's upside down, and lets go
+  if (!R.fizzle && Math.abs(R.turn) >= Math.PI) {
+    const [rx, ry] = under(g);
+    g.rk = { x: rx, y: ry, a: g.rocketA, v: POWER.rocketSpeed, phase: 'swoop', t: 0, dir: Math.sign(R.turn), left: Math.PI, ride: R };
+    g.ride = null;
+    fly(g, g.vx * 0.4, g.vy * 0.4, ev);
+    ev.push({ type: 'rocketLoop', x: g.cx, y: g.cy });
     return;
   }
-  if (T.sample(g.cx, g.cy + 10) > -BODY_R) {
-    ev.push({ type: 'rocketCrash', x: g.cx, y: g.cy, impact: POWER.rocketSpeed });
-    toTumble(g, g.vx * 0.35, g.vy * 0.35 + 150, -g.facing * 6, ev, 'crash', C, POWER.rocketSpeed * 0.9);
+  // the rocket rides under him: it touches the rock first
+  const c = Math.cos(g.rocketA), s = Math.sin(g.rocketA);
+  for (const [lx, ly] of [[0, -24], [28, -22], [-26, -22], [34, -10]]) {
+    const px = g.cx + c * lx - s * ly, py = g.cy + s * lx + c * ly;
+    if (!inside(T, px) || T.sample(px, py) < 0) continue;
+    // gently onto a ledge: he steps off (a spent rocket's gone; otherwise it waits for him)
+    if ((s < 0.35 || R.fizzle) && arrive(g, T, C, px, py, ev, 'rocketLand')) { if (R.fizzle) ev.push({ type: 'rocketSpent', x: px, y: py }); endRide(g, ev); return; }
+    if (R.fizzle) {
+      // spent: it just fizzles out against the rock, and he drops off (no burst)
+      ev.push({ type: 'rocketSpent', x: px, y: py }); endRide(g, ev);
+      fly(g, -Math.cos(g.rocketA) * 60, 60, ev);
+      return;
+    }
+    crash(g, px, py, ev);
+    return;
+  }
+  if (inside(T, g.cx) && T.sample(g.cx, g.cy + 10) > -BODY_R) { if (R.fizzle) { ev.push({ type: 'rocketSpent', x: g.cx, y: g.cy }); endRide(g, ev); fly(g, 0, 60, ev); } else crash(g, g.cx, g.cy, ev); }
+}
+
+/** Off the rocket into the air, from where he is (startFlight alone puts him back on his feet). */
+function fly(g, vx, vy, ev) {
+  const { cx, cy, th } = g;
+  startFlight(g, vx, vy, ev);
+  g.cx = cx; g.cy = cy; g.th = th;
+  Object.assign(g.air, { x0: cx, y0: cy, top: cy });
+}
+
+/** Riding it into the rock: it bursts, and he's thrown clear. */
+function crash(g, x, y, ev) {
+  endRide(g, ev);
+  burst(g, x, y, ev);
+  const [nx, ny] = [-Math.cos(g.rocketA), -Math.sin(g.rocketA)];
+  g.cx += nx * 16; g.cy += ny * 16 + 10;
+  fly(g, nx * 220, 320 + Math.max(0, ny) * 100, ev);
+  g.om = -g.facing * 5;
+}
+
+/** The rocket on its own: flying on, swooping round, waiting for him, speeding off. */
+export function stepRocket(g, T, C, dt, ev) {
+  const K = g.rk;
+  if (!K) return;
+  K.t += dt; K.age = (K.age || 0) + dt;
+  if (K.phase === 'swoop') {
+    const d = Math.min(K.left, POWER.rocketTurn * POWER.rocketSwoop * dt);
+    K.a = wrap(K.a + K.dir * d); K.left -= d;
+    if (K.left <= 0) { K.phase = 'dash'; K.t = 0; }
+  } else if (K.phase === 'dash') {
+    // off to the right, fast
+    K.a = wrap(K.a + clamp(wrap(0 - K.a), -6 * dt, 6 * dt));
+    K.v = Math.min(POWER.rocketSpeed * POWER.rocketDash, K.v + 600 * dt);
+    if (K.t > POWER.rocketCatchTime) {
+      K.phase = 'away'; K.t = 0;
+      const r = hash(Math.floor(K.x), Math.floor(K.y) + 17) * 2 - 1;
+      K.a = r * POWER.rocketAwayAngle; K.v = POWER.rocketSpeed * POWER.rocketAway;
+      if (K.ride) { const R = K.ride; K.ride = null; g.ride = R; endRide(g, ev); }
+      ev.push({ type: 'rocketAway', x: K.x, y: K.y });
+    }
+  }
+  K.x += Math.cos(K.a) * K.v * dt; K.y += Math.sin(K.a) * K.v * dt;
+  // landing back on it, while it swoops round or shoots off
+  if ((K.phase === 'swoop' || K.phase === 'dash') && K.age > 0.4 && g.state === 'air' && Math.hypot(g.cx - K.x, g.cy - 20 - K.y) < POWER.rocketCatch) {
+    const R = K.ride || { t: 0, turn: 0, mult: 1 };
+    R.mult = 2; R.fizzle = true; R.turn = 0; R.v = K.v;
+    // the next ledge ahead, to come down on
+    R.to = T.platforms.find((p) => p.x0 > g.cx + 40 && p.kind !== 'start') || T.finish;
+    g.rk = null; g.ride = R;
+    g.state = 'rocket'; g.rocketA = K.a; g.air = null; g.om = 0;
+    g.cx = K.x - Math.sin(K.a) * 20; g.cy = K.y + Math.cos(K.a) * 20;
+    ev.push({ type: 'rocketCatch', x: g.cx, y: g.cy });
+    return;
+  }
+  const hit = rocketHits(T, K.x, K.y, K.a);
+  if (hit) {
+    g.rk = null;
+    if (K.ride) { g.ride = K.ride; endRide(g, ev); }
+    burst(g, hit[0], hit[1], ev);
+    return;
+  }
+  // gone, far off or up into the sky
+  if (K.t > 8 || !inside(T, K.x) || K.y > T.gy1 + 400) {
+    g.rk = null;
+    if (K.ride) { g.ride = K.ride; endRide(g, ev); }
+    ev.push({ type: 'rocketGone' });
   }
 }
 
@@ -368,7 +511,7 @@ function ladder(g, inp, T, C, dt, ev) {
   L.t += dt;
   if (L.phase === 'out') {
     // out it goes until he stops it (Use again, or Jump)
-    L.len += POWER.ladderSpeed * dt;
+    L.len += POWER.ladderSpeed * (L.fast || 1) * dt;
     if (inp.jumpPressed) stopLadder(g, ev);
     else if (L.len >= (L.ok ? Math.min(POWER.ladderLength, L.need + POWER.ladderGreen[1] + POWER.ladderOver) : POWER.ladderLength)) {
       // left too long: it snaps under its own weight
@@ -394,7 +537,7 @@ function ladder(g, inp, T, C, dt, ev) {
       placeOnGround(g, T, clamp(g.x, q.x0 + 4, q.x1 - 4), q.y);
       g.home = q; g.state = 'walk';
       walkOnto(g, q, q.x1 - q.x0 < 2 * C.safeFooting ? (q.x0 + q.x1) / 2 : clamp(g.x + L.dir * C.safeFooting, q.x0 + C.safeFooting, q.x1 - C.safeFooting));
-      ev.push({ type: 'ladderOff', x: g.x, y: g.y, p: q });
+      ev.push({ type: 'ladderOff', x: g.x, y: g.y, p: q, fast: L.fast || 1 });
       if (q.kind === 'finish') ev.push({ type: 'finish' });
     }
   } else if (L.t > 1.4) {
@@ -415,4 +558,111 @@ function busk(g, inp, T, C, dt, ev) {
     ev.push({ type: 'buskEnd', x: g.x, y: g.y });
   }
   bodyFromGround(g);
+}
+
+// The giant bajo swing. With the notes round him, up and down on a ledge lay them out in an arc
+// along the arrow (g.arc, 0 to 1: the further up, the further it reaches), and Jump, instead of
+// a jump, brings down a giant bajo sexto behind him that lines up like a golfer, waggles, swings
+// right back and smacks him off along the arc exactly. At its end he skids to a halt on a ledge
+// (a Musico Bono), or he hits the rock and the bajo comes back, scoops him up and puts him back
+// where he started. g.golf: { phase: 'swing' | 'fly' | 'screech' | 'crash' | 'scoop', t, path,
+// end, land, from }.
+
+const GOLF_DT = 1 / 60;
+
+/** The arc from where he stands: its points (one every GOLF_DT of flight), where it ends
+ *  ([x, y], or null if it never touches), the ledge it comes down on (or null), and its length. */
+export function golfPath(g, T) {
+  const k = clamp(g.arc || 0, 0, 1), V = POWER.golfSpeed[0] + (POWER.golfSpeed[1] - POWER.golfSpeed[0]) * k;
+  let x = g.cx, y = g.cy, vx = Math.cos(g.aim) * V, vy = Math.sin(g.aim) * V, len = 0;
+  const pts = [[x, y]];
+  for (let t = 0; t < POWER.golfMaxTime; t += GOLF_DT) {
+    vy -= POWER.golfGravity * GOLF_DT;
+    const nx = x + vx * GOLF_DT, ny = y + vy * GOLF_DT;
+    if (!inside(T, nx) || ny < T.gy0) return { pts, end: null, land: null, len };
+    len += Math.hypot(nx - x, ny - y);
+    x = nx; y = ny; pts.push([x, y]);
+    if (pts.length > 6 && T.sample(x, y) > -BODY_R * 0.6) {
+      const gy = vy < 0 ? T.groundAt(x, y + 30, y - 40) : null;
+      const on = typeof gy === 'number' ? T.platformAt(x, gy) : null;
+      return { pts, end: [x, y], land: on ? on.p : null, gy, len };
+    }
+  }
+  return { pts, end: null, land: null, len };
+}
+
+/** Jump with the arc out: the swing begins. */
+export function startGolf(g, T, ev) {
+  const P = golfPath(g, T);
+  g.golf = { phase: 'swing', t: 0, path: P.pts, end: P.end, land: P.land, gy: P.gy, len: P.len, dir: Math.cos(g.aim) >= 0 ? 1 : -1, from: { x: g.x, y: g.y, cx: g.cx, cy: g.cy, home: g.home } };
+  g.state = 'golf'; g.charging = false; g.charge = 0; g.vs = 0; g.walkTo = null;
+  g.notes = Math.max(0, g.notes - 1); g.arc = 0;
+  ev.push({ type: 'golfStart', x: g.x, y: g.y });
+}
+
+function golf(g, T, C, dt, ev) {
+  const G = g.golf;
+  G.t += dt;
+  if (G.phase === 'swing') {
+    bodyFromGround(g);
+    if (G.t >= POWER.golfHit) { G.phase = 'fly'; G.t = 0; g.air = null; ev.push({ type: 'golfHit', x: g.cx, y: g.cy, dur: G.path.length * GOLF_DT }); }
+    return;
+  }
+  if (G.phase === 'fly') {
+    // along the arc exactly, legs going like the clappers
+    const f = G.t / GOLF_DT, i = Math.min(G.path.length - 1, Math.floor(f)), j = Math.min(G.path.length - 1, i + 1), u = f - Math.floor(f);
+    const [ax, ay] = G.path[i], [bx, by] = G.path[j];
+    g.cx = ax + (bx - ax) * u; g.cy = ay + (by - ay) * u;
+    g.vx = (bx - ax) / GOLF_DT; g.vy = (by - ay) / GOLF_DT;
+    g.facing = G.dir; g.th = G.dir > 0 ? Math.atan2(g.vy, g.vx) * 0.4 : Math.PI + Math.atan2(g.vy, -g.vx) * -0.4;
+    if (f < G.path.length - 1) return;
+    if (G.land) {
+      const p = G.land;
+      placeOnGround(g, T, clamp(G.end[0], p.x0 + 6, p.x1 - 6), G.gy);
+      g.state = 'golf'; g.home = p; g.facing = G.dir;
+      G.phase = 'screech'; G.t = 0; G.v = Math.min(260, Math.abs(g.vx) * 0.6 + 60);
+      ev.push({ type: 'golfLand', x: g.x, y: g.y });
+      return;
+    }
+    G.phase = 'crash'; G.t = 0; G.at = [g.cx, g.cy];
+    ev.push({ type: 'golfCrash', x: g.cx, y: g.cy, impact: Math.hypot(g.vx, g.vy) });
+    return;
+  }
+  if (G.phase === 'screech') {
+    // skidding to a halt, never off the end of the ledge
+    const p = G.land;
+    G.v = Math.max(0, G.v - (G.v / POWER.golfScreech + 120) * dt);
+    const nx = clamp(g.x + G.dir * G.v * dt, p.x0 + C.edgeStop, p.x1 - C.edgeStop);
+    const gy = T.groundAt(nx, g.y + 24, g.y - 24);
+    if (typeof gy === 'number') { g.x = nx; g.y = gy; }
+    bodyFromGround(g);
+    if (G.t >= POWER.golfScreech + 0.5) {
+      // dusted himself off: a Musico Bono
+      g.golf = null; g.state = 'stand'; g.vs = 0; g.home = p;
+      g.aim = G.dir > 0 ? Math.min(g.aim, 84 * Math.PI / 180) : Math.max(g.aim, 96 * Math.PI / 180);
+      ev.push({ type: 'musico', x: g.x, y: g.y, p, len: G.len, same: p === G.from.home });
+      if (p.kind === 'finish') ev.push({ type: 'finish' });
+    }
+    return;
+  }
+  if (G.phase === 'crash') {
+    // in a heap where he hit, sliding down a little
+    const fv = T.sample(g.cx, g.cy);
+    if (fv > -BODY_R) { const [nx, ny] = T.normalAt(g.cx, g.cy); g.cx += nx * (fv + BODY_R); g.cy += ny * (fv + BODY_R); }
+    else g.cy -= 60 * dt;
+    if (G.t >= POWER.golfCrashTime) { G.phase = 'scoop'; G.t = 0; G.at = [g.cx, g.cy]; ev.push({ type: 'golfScoop', x: g.cx, y: g.cy }); }
+    return;
+  }
+  if (G.phase === 'scoop') {
+    // carried back on the bajo, up and over to where he started
+    const u = Math.min(1, G.t / POWER.golfScoop), e = u * u * (3 - 2 * u);
+    const [ax, ay] = G.at, F = G.from;
+    g.cx = ax + (F.cx - ax) * e; g.cy = ay + (F.cy - ay) * e + Math.sin(Math.PI * e) * 160;
+    g.facing = G.dir; g.th = G.dir > 0 ? 0 : Math.PI;
+    if (u >= 1) {
+      placeOnGround(g, T, F.x, F.y);
+      g.home = F.home; g.golf = null; g.facing = G.dir;
+      ev.push({ type: 'golfBack', x: g.x, y: g.y });
+    }
+  }
 }

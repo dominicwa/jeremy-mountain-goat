@@ -296,3 +296,38 @@ test('rocking about on a slope, he gets up or is stranded, never stuck tumbling'
     if (!g.dead) assert.notEqual(g.state, 'tumble');
   }
 });
+
+test('Bomb Pulls: dive through a swirl and pull up for the rocket; dive into the rock and there\'s a crater', async () => {
+  const { generate } = await import('../src/sim/terrain.js');
+  const { createGoat, stepGoat } = await import('../src/sim/goat.js');
+  const { TERRAIN, GOAT, TICK, levelParams } = await import('../src/config.js');
+  const T = generate(TERRAIN, levelParams(2, 1), 1);
+  const G = T.gusts[0];
+  const drop = (x, y) => {
+    const g = createGoat(T);
+    g.bombs = true; g.state = 'air'; g.cx = x; g.cy = y; g.vx = 0; g.vy = -200; g.th = -Math.PI / 2; g.s = -1; g.om = 0;
+    g.air = { y0: y, x0: x, top: y, t: 0, spin: 0, glide: 0, lift: 0 };
+    return g;
+  };
+  // into the swirl, then pull: spin his nose round to point up
+  let g = drop(G.x, G.y + G.h * 0.8 + 300), seen = new Set(), pulled = false;
+  for (let i = 0; i < 120 * 6 && !seen.has('bombPull') && !g.dead; i++) {
+    const ev = [];
+    const inSwirl = g.bomb && g.bomb.heat > 0.6 && g.cy < G.y + G.h * 0.2;
+    if (inSwirl) pulled = true;
+    stepGoat(g, { sx: pulled ? -1 : 0, sy: pulled ? 0 : -1, jump: false, jumpPressed: false }, T, GOAT, TICK, ev);
+    for (const e of ev) seen.add(e.type);
+  }
+  for (const t of ['bombDive', 'bombPullStart', 'bombPull']) assert.ok(seen.has(t), `no ${t}: ${[...seen]}`);
+  assert.ok(g.vy > 1000, 'off he shoots, upwards');
+  // and straight down onto a ledge, out of any swirl: a crater
+  const p = T.platforms[2];
+  g = drop((p.x0 + p.x1) / 2, p.y + 1400); seen = new Set();
+  for (let i = 0; i < 120 * 6 && !g.dead; i++) {
+    const ev = [];
+    stepGoat(g, { sx: 0, sy: -1, jump: false, jumpPressed: false }, T, GOAT, TICK, ev);
+    for (const e of ev) seen.add(e.type);
+  }
+  assert.ok(seen.has('crater'), `no crater: ${[...seen]}`);
+  assert.ok(g.dead && g.skeleton);
+});

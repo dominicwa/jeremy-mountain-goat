@@ -16,6 +16,8 @@ export const TERRAIN = {
   summit: 4200, // the starting summit's height
   crevasse: 700, // how deep the cracks between spikes go
   wallSteep: 0.55, // the shape of the spikes' sides (lower is sheerer)
+  wideChance: 0.12, // the chance a spike has a broad top, to walk along between jumps
+  wideTop: 3.2, // how many times wider a broad top is
   roughness: 1, // rocky lumps on the sides
   treeline: 0.42, // trees grow below this fraction of the height
   snowline: 0.72, // snow lies above this fraction of the height
@@ -108,6 +110,27 @@ export const GOAT = {
   tumbleGiveUp: 3, // seconds rocking about on a slope before he gets up anyway
 };
 
+/** Bomb Pulls (a setting, off unless a player or a Pilot Server's port turns it on): curled up
+ *  and nose down, he dives faster and faster and glows hot; pull up out of a wind swirl just in
+ *  time and he rockets off; hit the ground like that and there's only a crater left. */
+export const BOMB = {
+  tuck: 0.85, // how curled up he has to be
+  cone: 40, // and his nose within this many degrees of straight down
+  accel: 2600, // then he speeds up this much a second, along his nose
+  hot: 1700, // the speed at which he glows white hot
+  pullHeat: 0.5, // hot enough to pull (of 1)
+  wind: 350, // wind this strong is a wind swirl
+  window: 0.35, // seconds after he leaves a swirl that a pull still counts
+  pullTime: 1.1, // seconds he has, once he pulls, to get his nose pointing up
+  swing: 9, // pulling out, how quickly his speed swings round to where his nose points
+  pullDrag: 0.6, // and how much of it he loses
+  up: 35, // his nose within this many degrees of straight up fires the rocket
+  boost: 2300, // and off he goes at this speed
+  burn: 1.4, // seconds of rocket
+  crater: 0.55, // hitting the rock this hot leaves a crater
+  score: 1000, // a Bomb Pull's points
+};
+
 /** Points, lives and power-ups. */
 export const SCORE = {
   landing: 100, // landing on a top he hasn't stood on yet
@@ -122,7 +145,7 @@ export const SCORE = {
   saved: 150, // tapping himself back from the brink, or hauling himself up
   timeBonus: 25, // each second under par
   par: 10, // seconds of par for each top on the way
-  powerEvery: 5000, // a power-up to choose each time the score passes another of these
+  powerEvery: 10000, // a power-up to choose each time the score passes another of these
   rareChance: 0.2, // the chance one of the three on offer is a rare
   lives: 3, // lives at the start of a run
   livesMax: 9,
@@ -150,9 +173,20 @@ export const ANIMALS = {
 export const POWER = {
   chuteSink: 110, // how fast he drifts down under the parachute
   chuteDrift: 160, // how fast left and right steer it
-  poopBoost: 430, // how much upwards a poop pushes him
+  poopBoost: 645, // how much upwards a poop pushes him
+  poopCool: 1, // seconds before the poopy pill can be used again
+  poopLoop: 1500, // points for a full somersault after a poop: a Poopy Loopy
   rocketSpeed: 480,
   rocketTurn: 2.6, // radians a second
+  rocketScore: 120, // rainbow points for each second of flight
+  rocketSwoop: 3, // looped right over, he falls off and it swoops round this much faster
+  rocketDash: 1.8, // then it shoots off this much faster: land back on it in time for ×2
+  rocketCatch: 42, // how near it he has to come down to land back on it
+  rocketCatchTime: 2.2, // seconds it waits for him, shooting off
+  rocketAway: 1.6, // missed: it speeds off at this much faster, at a random angle
+  rocketAwayAngle: 1.05, // up to this far above or below level (radians: 60°)
+  rocketFizzle: 0.6, // caught: it fizzles out, slowing to this, and comes down on the next ledge
+  rocketPowder: 260, // a rocket bursting this near him turns his coat to a rainbow
   ladderLength: 300, // the furthest a ladder reaches
   // the rescue helicopter
   heliSpeed: 650,
@@ -161,7 +195,9 @@ export const POWER = {
   heliRope: 220, // how fast the rope drops
   heliCarry: 110, // how far below it he hangs, carried
   heliCruise: 320, // how far over the highest top on the way it flies
-  ladderSpeed: 110, // how fast it extends
+  ladderSpeed: 110, // how fast it extends (at its slowest)
+  ladderFast: 3, // each ladder goes out between 1 and this many times as fast, at random
+  ladderScore: [0.5, 3], // across it: a landing's points times this, from slowest to fastest
   // Stopping it: how far from just reaching the far side (units, minus is short) each zone
   // starts, and the chance a stop there fails. Past green it's too long, and red again.
   ladderOrange: -70,
@@ -174,6 +210,17 @@ export const POWER = {
   hatLift: 2, // the hat: upward wind ×
   buskTime: 5, // seconds of playing the bajo sexto
   notes: 3, // falls the music notes cushion
+  // the giant bajo swing: up and down on a ledge lays the notes out in an arc along the arrow,
+  // and Jump has a giant bajo sexto smack him along it like a golf ball
+  golfArcRate: 0.7, // how fast up and down stretch the arc (the whole range a second, ÷ this)
+  golfSpeed: [300, 1000], // the arc's speed, shortest to furthest
+  golfGravity: 900, // how fast it curves down
+  golfMaxTime: 5, // seconds of arc at most
+  golfHit: 3.6, // seconds from Jump to the smack: it lines up, waggles, swings back, swings
+  golfScreech: 0.7, // seconds of skidding to a halt on a ledge at the arc's end
+  golfScore: 60, // a Musico Bono: points for each metre along the arc
+  golfCrashTime: 1.2, // crashed: seconds before the bajo comes back for him
+  golfScoop: 2.4, // and seconds it takes to carry him back
   // the jar of tadpoles: frog legs and a long tongue, until the end of the level
   drinkTime: 1.6, // seconds of gulping
   frogJump: 2, // jumps launch this much faster (so about four times as high)
@@ -227,6 +274,8 @@ export const TUNING_TABS = [
       ['summit', 'Summit Height', 1500, 8000, 100],
       ['crevasse', 'Crevasse Depth', 150, 2000, 25],
       ['wallSteep', 'Spike Sides', 0.2, 1, 0.05],
+      ['wideChance', 'Broad Spike Tops', 0, 0.5, 0.01],
+      ['wideTop', 'Broad Tops Are Wider', 1.5, 6, 0.1],
       ['roughness', 'Roughness', 0, 3, 0.1],
       ['trees', 'Forests', 0, 1, 0.05],
       ['treeline', 'Treeline', 0, 1, 0.02],

@@ -9,6 +9,28 @@
 - [ ] Deeper themes for the later chapters: temple and pyramid tops, rooftops by Tokyo
 - [ ] More power-ups; a ghost of your best run; medals
 
+## v0.4.5: the singing logo and the ending
+
+- [x] The title logo's Jeremy turns to the player and sings the title song's bleat, in time with
+      its notes; then a smile, a slow blink, a bow, and back to profile. A little different every time,
+      and only now and then (first on the third to sixth time round, then every 3 to 10 times), with the music playing
+- [x] The ending, after Everest: the last climb into the mist, a glimpse of someone, his eyes,
+      his Mum, love rays, the photo from his pocket, a hug, the pull-out over their new home and
+      the mountains, The End, and a cow. Its own song, building to a climax and fading away
+- [x] The opening, before a new journey: a picnic with Mum, a butterfly, the river, the cows, growing up with the herd, Mum's photo and a dream; It Begins… (skippable; three songs of its own)
+- [x] After the ending, Mum is behind him in the title logo, while a journey that got there is saved
+- [x] How to Play scrolls with a gamepad (the right stick, or the d-pad and left stick)
+- [x] A few spikes have broad tops, to walk along between jumps
+- [x] The poopy pill can go again two seconds later, until the end of the level
+- [x] A power-up that lasts a level, picked on the Level Complete card, lasts the next level (it was lost at once)
+- [x] Walking (or scrambling) onto the last summit finishes the level, not only landing on it
+- [x] Level Complete cards: Jeremys for lives, even buttons, Back to Jeremy's Journey
+- [x] Jeremy's Journey: Back to Main Menu, and Antarctica's pin no longer cut off; a clearer head
+      for lives, horns and ears standing out
+- [x] Settings: Save Data, to reset any of the three journeys; Music Volume steps by 10% with left and right
+- [x] Music starts with the first click, tap or key on the title menu
+- [x] The title song has half a minute of quiet mist (drone, slow chords, a breathy flute, a singing bowl, chimes) after the bleat, before the drums come round again
+
 ## v0.4.4: tadpoles and Mum
 
 - [x] Jar of Tadpoles (core): he drinks it, gets frog hind legs and a long floppy tongue; jumps

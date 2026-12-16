@@ -14,6 +14,13 @@ const PHOTOS = [
   { title: 'Mum Having a Trim', sky: ['#cfe6ef', '#f4fbff'], ground: '#bfc9cc', dress: '#3f5f8f', cardi: '#f0b6c4', top: 'bonnet', extra: 'pearls', hold: 'shaver', pose: { x: 3, lean: 0.1 } },
 ];
 export const MUM_PHOTOS = PHOTOS.length;
+
+/** Mum herself, in her garden clothes, for the ending: in the photos' units (100 wide; her
+ *  hooves at (50, 89), y down), facing right. hold: 'none', 'reach' (with reach 0 to 1) or
+ *  'flowers'; pose: { lean, kick }. */
+export function drawMumFigure(ctx, { hold = 'none', reach = 1, lean = 0, kick = 0 } = {}, t = 0) {
+  mum(ctx, { ...PHOTOS[0], hold, reach, pose: { lean, kick } }, t);
+}
 export const mumTitle = (i) => PHOTOS[i % PHOTOS.length].title;
 
 const FUR = '#f4f1ea', GREY = '#c9c4ba', INK = '#2a2622', HORN = '#7a6a58';
@@ -196,7 +203,11 @@ function holding(ctx, P, t, stroke) {
     ctx.strokeStyle = P.cardi; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
     ctx.fillStyle = HORN; ctx.beginPath(); ctx.arc(x1, y1, 1.8, 0, TAU); ctx.fill();
   };
-  if (P.hold === 'flowers') {
+  if (P.hold === 'reach' || P.hold === 'none') {
+    // a hoof held out (reach: 0 down by her side, 1 straight out), or down by her side
+    const k = P.hold === 'none' ? 0 : P.reach ?? 1, a = -1.35 + k * 1.25;
+    sleeve(54, 53, 54 + Math.cos(a) * 14, 53 - Math.sin(a) * 14);
+  } else if (P.hold === 'flowers') {
     sleeve(54, 53, 64, 58);
     ctx.strokeStyle = '#3e8e41'; ctx.lineWidth = 0.8;
     for (const a of [-0.5, -0.2, 0.1, 0.4]) { ctx.beginPath(); ctx.moveTo(64, 60); ctx.lineTo(66 + Math.sin(a) * 9, 49 - Math.cos(a) * 3); ctx.stroke(); }

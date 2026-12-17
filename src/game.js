@@ -65,6 +65,10 @@ export function start(container) {
   const menu = createMenu(container);
   const scoreboard = createScoreboard();
   const tuning = createTuning(container, () => { build(); if (mode !== 'title') toPlay(); });
+  // a phone held upright: the game waits, and asks to be turned sideways (style.css shows it)
+  const rotate = h('div', { class: 'rotate' }, h('div', {}, '↻'), 'Turn your device sideways to play');
+  container.append(rotate);
+  const upright = matchMedia('(orientation: portrait) and (pointer: coarse)');
 
   // up to three journeys saved, in slots; `save` is the one being played
   const slots = loadSlots();
@@ -308,7 +312,7 @@ export function start(container) {
     const info = h('div', { class: 'map-info' }, h('img', { class: 'postcard', alt: '', src: postcard(C) }),
       h('div', {}, h('h3', {}, `${cu}. ${C.name}`), h('p', { class: 'sub' }, C.place),
         h('p', {}, `${C.blurb} ${done ? `Levels done: ${done} of ${LEVEL_COUNT}.` : ''}`)));
-    const go = paused ? () => toPlay() : () => { audio.init(); abandon(); build(cu, lv); toPlay(); };
+    const go = paused ? resume : () => { audio.init(); abandon(); build(cu, lv); toPlay(); };
     const label = paused || done ? 'Continue Chapter' : cu === 1 ? 'Start the Journey' : 'Start Next Chapter';
     menu.show([h('h2', {}, "Jeremy's Journey"), map.el, info], [[label, go, 'big'], [back === showTitle ? 'Back to Main Menu' : 'Back', back]], { cls: 'wide map-card', close: map.stop });
     map.start();
@@ -386,10 +390,17 @@ export function start(container) {
       [['Music Volume: ', h('span', { class: 'val' }, `${Math.round(settings.musicVol * 100)}%`)], () => setVol(settings.musicVol >= 0.995 ? 0 : settings.musicVol + 0.1), 'adjust', (d) => setVol(settings.musicVol + d * 0.1)],
     ];
   }
+  // what the pause menu goes back to: playing, or the fall he'd just had (Try Again still to come)
+  let pausedFrom = 'play';
+  function resume() {
+    if (pausedFrom === 'play') toPlay();
+    else { mode = pausedFrom; menu.hide(); }
+  }
   function showPause() {
+    if (mode !== 'pause') pausedFrom = mode === 'dead' || mode === 'stranded' ? mode : 'play';
     mode = 'pause';
     menu.show([h('h2', {}, 'Paused'), h('p', { class: 'sub' }, where())], [
-      ['Resume', () => toPlay()],
+      ['Resume', resume],
       ['Restart Level', () => toPlay(true)],
       ['Settings', () => showSettings(showPause)],
       // the journey's saved as the level began; he carries on from there
@@ -954,7 +965,14 @@ export function start(container) {
     resize();
     const inp = input.read();
     if (inp.anyPressed || touch.used) audio.init();
-    touch.show(mode === 'play' && !menu.open, run.inv.length > 0, run.inv.length > 1);
+    // held upright: nothing moves until it's turned (a level waits on the pause menu)
+    if (upright.matches) {
+      if (mode === 'play') showPause();
+      touch.show(false);
+      return;
+    }
+    const fell = (mode === 'dead' || mode === 'stranded') && !menu.open;
+    touch.show(mode === 'play' && !menu.open, run.inv.length > 0, run.inv.length > 1, fell);
     music.want(songNow());
     if (inp.tuningPressed) tuning.toggle();
     // the opening and the ending play on their own; Pause, Back or OK skips on
@@ -1015,7 +1033,7 @@ export function start(container) {
       if (mode === 'play' || mode === 'dead' || mode === 'stranded') time += dt;
       if (mode === 'dead' || mode === 'stranded') {
         deadT += dt;
-        if (deadT > 1.2 && (inp.jumpPressed || inp.okPressed)) { if (run.lives > 0) tryAgain(); else gameOver(); }
+        if (deadT > 1.2 && (inp.jumpPressed || inp.okPressed || inp.tapPressed)) { if (run.lives > 0) tryAgain(); else gameOver(); }
       }
       if (safeT > 0 && (safeT -= dt) <= 0) tryAgain();
       if (mode === 'play') {
@@ -1154,8 +1172,8 @@ export function start(container) {
       ctx.font = `800 ${s * 1.3}px system-ui, sans-serif`; ctx.fillStyle = '#fff';
       ctx.fillText(deathLine, W / 2, H * 0.16 + s * 1.8);
       ctx.font = `600 ${s * 0.7}px system-ui, sans-serif`;
-      const key = inp.source === 'pad' ? 'A' : inp.source === 'touch' ? 'Jump' : keyName(input.keys.jump);
-      if (deadT > 1.2) ctx.fillText(run.lives > 0 ? `${run.lives} ${run.lives === 1 ? 'life' : 'lives'} left. Press ${key} to try again from the last ledge` : `No lives left. Press ${key}`, W / 2, H * 0.16 + s * 3.2);
+      const press = inp.source === 'touch' ? 'Tap' : `Press ${inp.source === 'pad' ? 'A' : keyName(input.keys.jump)}`;
+      if (deadT > 1.2) ctx.fillText(run.lives > 0 ? `${run.lives} ${run.lives === 1 ? 'life' : 'lives'} left. ${press} to try again from the last ledge` : `No lives left. ${press} to go on`, W / 2, H * 0.16 + s * 3.2);
     }
   }
 

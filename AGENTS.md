@@ -26,7 +26,7 @@ Plans and priorities live in [PLAN.md](PLAN.md).
 | `src/sim/hazards.js` | Eagles and condors: where each patrols, and where it is at any time (`birdAt`, from the clock alone) |
 | `src/sim/rng.js` | Seeded randomness and 1D and 2D noise |
 | `src/input/input.js` | Gamepad (standard mapping), keyboard and touch into one input record; the keyboard's controls (`ACTIONS`, changeable: `settings.keys` holds what differs from `DEFAULT_KEYS`) |
-| `src/input/touch.js` | The touch controls drawn over the game: a stick, Jump, Use, Switch, Look Ahead, walking and Pause |
+| `src/input/touch.js` | The touch controls drawn over the game: a stick, Jump, Use, Switch, Look Ahead, walking and Pause (after a fall only Jump and Pause, and a tap on the game counts: `tapPressed`) |
 | `src/audio/synth.js` | Every sound, synthesised: bleats, hooves, thuds, crunches, splats, wind, the swirls' roar, chimes |
 | `src/audio/music.js` | The music player: reads patterns (a character a sixteenth note), plays them through its synthesised instruments (`INST`) with reverb and echo, crossfades songs (`want(name)`) |
 | `src/audio/songs.js` | The songs as note data: `intro` on the title menu, one per chapter keyed by the chapter's `id`, the opening's, the `finale` and `disco` (a rainbow coat) |
@@ -98,6 +98,8 @@ Plans and priorities live in [PLAN.md](PLAN.md).
 - Bomb Pulls (`BOMB` in config.js, `bomb` in `src/sim/goat.js`, drawn by `src/render/bomb.js`) are
   a setting, off unless the player turns them on or the page has `<meta name="pilot-bomb-pulls" content="on">`
   (a Pilot Server port's Bomb Pulls setting). The game sets `g.bombs` from it each step.
+- A phone held upright (portrait, coarse pointer) gets `.rotate`, asking to turn it sideways, and
+  the game waits: `frame` steps nothing, and a level being played goes to the pause menu.
 - Exit Game (red, on the title menu) shows only when the page has `<meta name="pilot-exit" content="…">`
   (a Pilot Server port's Exit Game setting); it goes to that address, the Pilot Arcade ("/" if empty).
 

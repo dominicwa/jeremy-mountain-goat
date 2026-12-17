@@ -122,6 +122,7 @@ export function createInput(target = window, touch = null) {
       sy: (p.sy || 0) + (t.sy || 0) + (K('up') ? 1 : 0) - (K('down') ? 1 : 0),
       survey: !!p.survey || K('survey') || !!t.survey,
       pausePressed: edge('pause') || KP('pause') || !!t.pausePressed,
+      tapPressed: !!t.tapPressed,
       restartPressed: edge('restart') || KP('restart'),
       tuningPressed: kp('Backquote'),
       usePressed: edge('use') || KP('use') || !!t.usePressed,

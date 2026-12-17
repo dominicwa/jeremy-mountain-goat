@@ -126,6 +126,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #7fb0d8; fon
 /* the touch controls */
 .touch { position: absolute; inset: 0; pointer-events: none; user-select: none; -webkit-user-select: none; touch-action: none; }
 .touch.hidden { display: none; }
+.touch.fallen > :not(.tc-jump):not(.tc-pause) { display: none; }
 .touch > * { pointer-events: auto; touch-action: none; position: absolute; }
 .tc-stick { left: 4vmin; bottom: 5vmin; width: 30vmin; height: 30vmin; border-radius: 50%; background: rgba(255, 255, 255, 0.16); border: 2px solid rgba(255, 255, 255, 0.35); }
 .tc-knob { position: absolute; left: 30%; top: 30%; width: 40%; height: 40%; border-radius: 50%; background: rgba(255, 255, 255, 0.55); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25); pointer-events: none; }
@@ -171,3 +172,9 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #7fb0d8; fon
 .buttons button.adjust.focus::before { content: '\25C2'; left: 12px; }
 .buttons button.adjust.focus::after { content: '\25B8'; right: 12px; }
 .buttons button .val { display: inline-block; min-width: 5ch; text-align: left; font-variant-numeric: tabular-nums; }
+
+/* portrait phones: ask to turn sideways (the game waits) */
+.rotate { display: none; position: absolute; inset: 0; z-index: 20; background: #26384a; color: #f4efe2; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 24px; font: 600 17px system-ui, sans-serif; text-align: center; }
+.rotate div { font-size: 56px; animation: rotate-spin 2s ease-in-out infinite; }
+@keyframes rotate-spin { 0%, 30% { transform: rotate(0); } 60%, 100% { transform: rotate(90deg); } }
+@media (orientation: portrait) and (pointer: coarse) { .rotate { display: flex; } }

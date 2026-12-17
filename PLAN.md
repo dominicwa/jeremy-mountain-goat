@@ -9,6 +9,12 @@
 - [ ] Deeper themes for the later chapters: temple and pyramid tops, rooftops by Tokyo
 - [ ] More power-ups; a ghost of your best run; medals
 
+## v0.4.9: phones
+
+- [x] A phone held upright asks to be turned sideways, and the game waits (a level on the pause menu), as Biplanes 2026 does
+- [x] After a fall on a touch screen, Jump and Pause stay, and a tap anywhere tries again (or goes on to Game Over); the controls used to vanish and leave no way on
+- [x] Resume after pausing during a fall goes back to the fall, not to a dead goat stuck in play
+
 ## v0.4.8: logged in on the Pilot Arcade
 
 - [x] The Pilot Arcade tells the game who's playing (`pilot-player`, `pilot-token` in its page); runs go on the board for them, and a guest's stay in the browser with a note to log in on the arcade
